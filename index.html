@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Songs I Love</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEEAF6; --card:#FFFFFF; --ink:#24203B; --muted:#6B6585;
+  --line:#D9D3E8; --cobalt:#3B4CCA; --heart:#E0507F; --field:#F7F5FB;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#17152A; --card:#221F38; --ink:#ECE8F7; --muted:#A39DBD;
+    --line:#37325A; --cobalt:#8C98FF; --heart:#FF7AA5; --field:#1C1A31;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#17152A; --card:#221F38; --ink:#ECE8F7; --muted:#A39DBD;
+  --line:#37325A; --cobalt:#8C98FF; --heart:#FF7AA5; --field:#1C1A31;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:16px/1.5 "Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+h1{font-family:"Shrikhand","Georgia",serif;font-weight:400;font-size:clamp(2.6rem,9vw,4.2rem);
+  line-height:1;margin:0 0 6px;color:var(--heart);letter-spacing:.01em}
+.sub{color:var(--muted);margin:0 0 32px}
+form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;
+  display:grid;gap:10px;grid-template-columns:1fr 1fr}
+form .full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:44px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;border:0;padding:10px 20px}
+.primary{background:var(--heart);color:#fff}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px;font-weight:500}
+.actions{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.toolbar{display:flex;gap:10px;align-items:center;margin:28px 0 12px;flex-wrap:wrap}
+.toolbar input{flex:1;min-width:180px}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 8px}
+ul{list-style:none;padding:0;margin:0}
+li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;
+  padding:14px 4px;border-bottom:1px solid var(--line)}
+.disc{width:44px;height:44px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,var(--paper) 0 4px,var(--src,var(--cobalt)) 5px 9px,var(--ink) 10px 100%);
+  opacity:.92}
+.title{font-weight:700;font-size:1.05rem;margin:0}
+.artist{color:var(--muted);margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:.85rem}
+.meta a{color:var(--cobalt);font-weight:500;text-decoration:none}
+.meta a:hover{text-decoration:underline}
+.tag{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--muted)}
+.note{margin:6px 0 0;font-size:.92rem}
+.row-actions{display:flex;gap:4px}
+.icon{background:none;border:0;color:var(--muted);padding:6px 8px;font-weight:500;border-radius:8px}
+.icon:hover{color:var(--ink);background:var(--field)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.status{font-size:.8rem;color:var(--muted);margin-top:30px}
+.hidden{display:none}
+@media (max-width:540px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Songs I Love</h1>
+  <p class="sub">Paste a link, note who sang it, keep it forever.</p>
+
+  <form id="form" autocomplete="off">
+    <div><label for="title">Song</label><input id="title" required placeholder="Title"></div>
+    <div><label for="artist">Artist</label><input id="artist" placeholder="Artist"></div>
+    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="https://youtube.com/… or open.spotify.com/…"></div>
+    <div><label for="tags">Tags</label><input id="tags" placeholder="road trip, 90s"></div>
+    <div><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
+    <div class="full actions">
+      <button type="button" class="ghost hidden" id="cancel">Cancel</button>
+      <button type="submit" class="primary" id="save">Save song</button>
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search songs, artists, tags" aria-label="Search">
+    <button class="ghost" id="exportBtn" type="button">Export</button>
+    <button class="ghost" id="importBtn" type="button">Import</button>
+    <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+  </div>
+  <p class="count" id="count"></p>
+  <ul id="list"></ul>
+  <p class="status" id="status">Loading your songs…</p>
+</div>
+
+<script>
+(function(){
+  const SOURCES = [
+    {re:/youtu\.?be/i, name:"YouTube", color:"#E5322D"},
+    {re:/spotify/i, name:"Spotify", color:"#1DB954"},
+    {re:/soundcloud/i, name:"SoundCloud", color:"#FF6A00"},
+    {re:/music\.apple|itunes/i, name:"Apple Music", color:"#FA4D6A"},
+    {re:/bandcamp/i, name:"Bandcamp", color:"#3A9AAE"},
+    {re:/tidal/i, name:"Tidal", color:"#8E8E9E"},
+    {re:/deezer/i, name:"Deezer", color:"#A238FF"}
+  ];
+  const $ = id => document.getElementById(id);
+  let songs = [];
+  let editingId = null;
+  let docRef = null;          // db doc when available
+  const LS_KEY = "songs-i-love-v1";
+
+  function sourceOf(url){
+    if(!url) return null;
+    for(const s of SOURCES) if(s.re.test(url)) return s;
+    try{ return {name:new URL(url).hostname.replace(/^www\./,""), color:"#7A74A0"} }catch(e){ return null }
+  }
+  function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
+
+  // ---------- storage ----------
+  function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(songs)) }catch(e){} }
+  function loadLocal(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"[]") }catch(e){ return [] } }
+
+  async function persist(){
+    saveLocal();
+    if(docRef){
+      try{ await docRef.set({songs}); setStatus("Saved to your account — available on every device.") }
+      catch(e){ setStatus("Saved on this device only (account save failed: "+(e.code||"error")+").") }
+    }
+  }
+  function setStatus(t){ $("status").textContent = t }
+
+  async function initDb(){
+    songs = loadLocal(); render();
+    setStatus("Saved on this device.");
+    try{
+      const db = await claude.use("db");
+      const user = await claude.use("user");
+      const id = user ? await user.id() : null;
+      if(!db || !id) return;
+      docRef = db.collection("data/users/"+id).doc("library");
+      const snap = await docRef.get();
+      if(snap.exists){
+        const remote = (snap.data().songs)||[];
+        // merge any local-only songs in
+        const known = new Set(remote.map(s=>s.id));
+        const extra = songs.filter(s=>!known.has(s.id));
+        songs = remote.concat(extra);
+        if(extra.length) await persist(); else saveLocal();
+      } else if(songs.length){
+        await persist();
+      }
+      render();
+      setStatus("Synced to your account — available on every device.");
+    }catch(e){ /* stay local */ }
+  }
+
+  // ---------- render ----------
+  function render(){
+    const q = $("q").value.trim().toLowerCase();
+    const list = $("list"); list.textContent = "";
+    const shown = songs.filter(s => !q ||
+      [s.title,s.artist,s.note,(s.tags||[]).join(" ")].join(" ").toLowerCase().includes(q));
+    $("count").textContent = songs.length
+      ? (q ? `${shown.length} of ${songs.length} songs` : `${songs.length} song${songs.length===1?"":"s"}`)
+      : "";
+    if(!songs.length){
+      const li=document.createElement("li"); li.className="empty";
+      li.textContent="No songs yet. Add the one stuck in your head right now.";
+      list.appendChild(li); return;
+    }
+    if(!shown.length){
+      const li=document.createElement("li"); li.className="empty";
+      li.textContent="Nothing matches that search."; list.appendChild(li); return;
+    }
+    for(const s of shown){
+      const src = sourceOf(s.link);
+      const li = document.createElement("li"); li.className="song";
+      const disc = document.createElement("div"); disc.className="disc";
+      if(src) disc.style.setProperty("--src", src.color);
+      const body = document.createElement("div");
+      const t = document.createElement("p"); t.className="title"; t.textContent=s.title;
+      const a = document.createElement("p"); a.className="artist"; a.textContent=s.artist||"Unknown artist";
+      body.append(t,a);
+      const meta = document.createElement("div"); meta.className="meta";
+      if(s.link){
+        const link=document.createElement("a"); link.href=s.link; link.target="_blank"; link.rel="noopener";
+        link.textContent = "Play on "+(src?src.name:"link"); meta.appendChild(link);
+      }
+      for(const tg of (s.tags||[])){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
+      if(meta.childNodes.length) body.appendChild(meta);
+      if(s.note){ const n=document.createElement("p"); n.className="note"; n.textContent=s.note; body.appendChild(n) }
+      const acts = document.createElement("div"); acts.className="row-actions";
+      const ed=document.createElement("button"); ed.className="icon"; ed.textContent="Edit"; ed.onclick=()=>startEdit(s.id);
+      const del=document.createElement("button"); del.className="icon"; del.textContent="Delete"; del.onclick=()=>remove(s.id);
+      acts.append(ed,del);
+      li.append(disc,body,acts); list.appendChild(li);
+    }
+  }
+
+  // ---------- actions ----------
+  function readForm(){
+    return {
+      title:$("title").value.trim(),
+      artist:$("artist").value.trim(),
+      link:$("link").value.trim(),
+      tags:$("tags").value.split(",").map(x=>x.trim()).filter(Boolean),
+      note:$("note").value.trim()
+    };
+  }
+  function clearForm(){
+    $("form").reset(); editingId=null;
+    $("save").textContent="Save song"; $("cancel").classList.add("hidden");
+  }
+  $("form").addEventListener("submit", async e=>{
+    e.preventDefault();
+    const f = readForm(); if(!f.title) return;
+    if(editingId){
+      songs = songs.map(s => s.id===editingId ? {...s,...f} : s);
+    } else {
+      songs.unshift({id:uid(), added:new Date().toISOString(), ...f});
+    }
+    clearForm(); render(); await persist(); $("title").focus();
+  });
+  $("cancel").onclick = clearForm;
+  function startEdit(id){
+    const s = songs.find(x=>x.id===id); if(!s) return;
+    editingId=id;
+    $("title").value=s.title; $("artist").value=s.artist||""; $("link").value=s.link||"";
+    $("tags").value=(s.tags||[]).join(", "); $("note").value=s.note||"";
+    $("save").textContent="Update song"; $("cancel").classList.remove("hidden");
+    window.scrollTo({top:0,behavior:"smooth"}); $("title").focus();
+  }
+  async function remove(id){
+    const s = songs.find(x=>x.id===id);
+    if(!s || !confirm(`Delete “${s.title}”?`)) return;
+    songs = songs.filter(x=>x.id!==id); render(); await persist();
+  }
+  $("q").addEventListener("input", render);
+
+  // export / import
+  $("exportBtn").onclick = async ()=>{
+    const data = JSON.stringify(songs,null,2);
+    try{
+      const dl = (window.claude && claude.use) ? await claude.use("downloads") : null;
+      if(dl){ await dl.save({filename:"songs-i-love.json", data}); return }
+    }catch(e){ if(e && e.code) return }
+    const url = URL.createObjectURL(new Blob([data],{type:"application/json"}));
+    const a = document.createElement("a"); a.href=url; a.download="songs-i-love.json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  $("importBtn").onclick = ()=> $("importFile").click();
+  $("importFile").onchange = async e=>{
+    const file = e.target.files[0]; if(!file) return;
+    try{
+      const arr = JSON.parse(await file.text());
+      if(!Array.isArray(arr)) throw 0;
+      const known = new Set(songs.map(s=>s.id));
+      let added = 0;
+      for(const s of arr){
+        if(!s || !s.title) continue;
+        const item = {id:s.id||uid(), added:s.added||new Date().toISOString(), title:String(s.title),
+          artist:String(s.artist||""), link:String(s.link||""), tags:Array.isArray(s.tags)?s.tags.map(String):[], note:String(s.note||"")};
+        if(known.has(item.id)) continue;
+        songs.push(item); added++;
+      }
+      render(); await persist(); setStatus(`Imported ${added} song${added===1?"":"s"}.`);
+    }catch(err){ alert("That file isn’t a song list exported from this app.") }
+    e.target.value="";
+  };
+
+  if(window.claude && claude.use) initDb(); else { songs = loadLocal(); render(); setStatus("Saved on this device.") }
+})();
+</script>
+</body>
+</html>
