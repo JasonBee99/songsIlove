@@ -128,7 +128,14 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
 .stage.hide-bar .bar{opacity:0;transition:opacity .4s}
 .stage:hover .bar{opacity:1}
 .hidden{display:none}
-@media (max-width:540px){form{grid-template-columns:1fr}.row-actions{flex-direction:row}.bpmwrap{grid-template-columns:90px 1fr}}
+@media (max-width:540px){
+  form{grid-template-columns:1fr}
+  .bpmwrap{grid-template-columns:90px 1fr}
+  li.song{grid-template-columns:auto 1fr;row-gap:6px}
+  .row-actions{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:0 4px}
+  .icon{padding:4px 8px}
+  .listhead h2{width:100%}
+}
 </style>
 </head>
 <body>
