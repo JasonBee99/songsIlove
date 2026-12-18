@@ -179,7 +179,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   <p class="count" id="count"></p>
   <ul id="list"></ul>
   <p class="status" id="status">Loading your songs…</p>
-  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a list and it downloads straight into it, filed by list. Song details and BPM come from the link's site, Deezer and Apple Music.</p>
+  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a list and it downloads straight into it, filed by list. Song details and BPM come from the link's site, Deezer and Apple Music; YouTube searches run on the BeeGrab server.</p>
 </div>
 
 <div class="panel hidden" id="beePanel" role="dialog" aria-labelledby="beeTitle">
@@ -213,15 +213,28 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   <h3 id="vidTitle">Videos</h3>
   <p class="hint" id="vidHint">Dance videos, live takes, visualizers and visuals for the display. Paste a YouTube link to keep it with the song.</p>
   <div class="body">
-    <div class="addvid"><input id="vidUrl" type="url" placeholder="Paste a YouTube link"><button class="primary" id="vidAdd" type="button">Attach</button></div>
-    <p class="hint">Look on YouTube for:</p>
+    <div class="addvid"><input id="vidQ" type="search" placeholder="Search YouTube…"><button class="ghost" id="vidSearch" type="button">Search</button></div>
     <div class="quick" id="vidQuick"></div>
+    <p class="hint" id="vidResHint"></p>
+    <div id="vidResults"></div>
+    <div class="addvid"><input id="vidUrl" type="url" placeholder="…or paste a YouTube link"><button class="primary" id="vidAdd" type="button">Attach</button></div>
     <div id="vidList"></div>
   </div>
   <div class="actions">
     <button class="ghost" id="vidStage" type="button" title="Full-screen, muted, one after another">Show on display</button>
     <button class="bee" id="vidBee" type="button" title="Send these videos to BeeGrab">Download videos</button>
     <button class="ghost" id="vidClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="findSheet" role="dialog" aria-labelledby="findTitle">
+  <h3 id="findTitle">Find a YouTube link</h3>
+  <p class="hint" id="findHint"></p>
+  <div class="addvid"><input id="findQ" type="search"><button class="ghost" id="findGo" type="button">Search</button></div>
+  <div class="body" id="findResults"></div>
+  <div class="actions">
+    <a class="ghost" id="findOpen" href="#" target="_blank" rel="noopener" style="text-decoration:none">Open on YouTube instead</a>
+    <button class="ghost" id="findClose" type="button">Close</button>
   </div>
 </div>
 
@@ -290,6 +303,15 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   const isUrl = v => /^https?:\/\/\S+$/i.test(String(v||"").trim());
   const fmtDur = sec => { sec=Math.round(sec||0); if(!sec) return ""; return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") };
   const ytSearch = (a,t) => "https://www.youtube.com/results?search_query="+encodeURIComponent([a,t].filter(Boolean).join(" "));
+  // YouTube search runs on the BeeGrab server (yt-dlp); it answers this page only.
+  const YT_API = "https://beegrab.jasonbeehost.com/api/ytsearch";
+  async function ytFind(q, n=8){
+    const r = await fetch(YT_API+"?q="+encodeURIComponent(q)+"&n="+n, {mode:"cors"});
+    const d = await r.json().catch(()=>null);
+    if(!r.ok || !d || !d.ok) throw Object.assign(new Error("search failed"), {reason:(d&&d.reason)||("HTTP "+r.status)});
+    return d.results;
+  }
+  const SEARCH_ERR = {"slow-down":"Too many searches just now; wait a minute.", busy:"The search server is busy; try again in a moment.", unavailable:"Search isn't set up on the server yet.", timeout:"YouTube took too long to answer."};
 
   // ---------- storage ----------
   function persist(){
@@ -353,7 +375,12 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       if(s.link){
         const link=document.createElement("a"); link.href=s.link; link.target="_blank"; link.rel="noopener";
         link.textContent = "Play on "+(src?src.name:"link"); meta.appendChild(link);
-        if(src && src.drm){ const y=document.createElement("a"); y.href=ytSearch(s.artist,s.title); y.target="_blank"; y.rel="noopener"; y.textContent="Find on YouTube"; y.title=src.name+" links can't be downloaded; find a YouTube link to use with BeeGrab"; meta.appendChild(y) }
+        if(src && src.drm){
+          const y=document.createElement("button"); y.type="button"; y.className="tag l"; y.textContent="Find on YouTube";
+          y.title=src.name+" links can't be downloaded; pick a YouTube link to use with BeeGrab";
+          y.onclick=()=>openFind(`${s.artist} ${s.title}`.trim(), `YouTube link for “${s.title}”`, "Use this link", r=>{ s.link = r.url; persist(); render(); setStatus(`“${s.title}” now points at YouTube, so BeeGrab can download it.`) });
+          meta.appendChild(y);
+        }
       }
       for(const l of s.lists){ if(l===current) continue; const sp=document.createElement("button"); sp.type="button"; sp.className="tag l"; sp.textContent=l; sp.onclick=()=>{ current=l; render(); clearFormLists(); window.scrollTo({top:$("listBar").offsetTop-10,behavior:"smooth"}) }; meta.appendChild(sp) }
       for(const tg of s.tags){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
@@ -640,7 +667,9 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       if(v.bpm){ const b=document.createElement("span"); b.className="tag bpm"; b.textContent=Math.round(v.bpm)+" BPM"; meta.appendChild(b) }
       if(v.dur){ const d=document.createElement("span"); d.className="tag"; d.textContent=fmtDur(v.dur); meta.appendChild(d) }
       const f=document.createElement("span"); f.className="tag"; f.textContent=v.from; meta.appendChild(f);
-      const y=document.createElement("a"); y.href=ytSearch(v.artist, v.title); y.target="_blank"; y.rel="noopener"; y.textContent="Find on YouTube"; meta.appendChild(y);
+      const y=document.createElement("button"); y.type="button"; y.className="tag l"; y.textContent="Find on YouTube"; y.title="Pick a YouTube link for this version and add it (BeeGrab can download that)";
+      y.onclick=()=>openFind(`${v.artist} ${v.title}`, `YouTube link for “${v.title}”`, "Add with this link", r=>{ addSong({title:v.title, artist:v.artist, link:r.url, bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}”`}); render(); persist(); setStatus(`Added “${v.title}” with a YouTube link${current!==null?` to “${current}”`:""}.`) });
+      meta.appendChild(y);
       left.append(t,a,meta);
       const btns = document.createElement("div"); btns.className="btns";
       if(v.preview){ const p=document.createElement("button"); p.type="button"; p.className="ghost"; p.textContent="▶"; p.title="30-second preview"; p.onclick=()=>togglePreview(p, v.preview); btns.appendChild(p) }
@@ -654,6 +683,49 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   }
   $("verClose").onclick = ()=>{ stopPreview(); $("verSheet").classList.add("hidden") };
 
+  // ---------- YouTube results (shared by the videos panel and the link finder) ----------
+  function renderYtResults(box, results, label, onPick){
+    box.textContent = "";
+    for(const r of results){
+      const row = document.createElement("div"); row.className="vid";
+      const th = document.createElement("div"); th.className="th"; th.style.backgroundImage = `url(${r.thumb})`;
+      th.title = "Play here"; th.onclick = ()=>{ if(th.classList.contains("playing")) return; th.classList.add("playing"); const f=document.createElement("iframe"); f.src=`https://www.youtube-nocookie.com/embed/${r.id}?autoplay=1&rel=0`; f.allow="autoplay; fullscreen; picture-in-picture"; f.allowFullscreen=true; th.replaceChildren(f) };
+      const mid = document.createElement("div");
+      const t = document.createElement("p"); t.textContent = r.title; t.style.fontWeight="700";
+      const k = document.createElement("p"); k.className="k"; k.textContent = [r.channel, fmtDur(r.duration)].filter(Boolean).join(" · ");
+      mid.append(t,k);
+      const b = document.createElement("button"); b.type="button"; b.className="primary"; b.textContent = label; b.style.padding="6px 12px"; b.style.fontSize=".85rem";
+      b.onclick = ()=>{ onPick(r, b) };
+      row.append(th, mid, b); box.appendChild(row);
+    }
+  }
+  async function searchInto(box, hintEl, q, label, onPick, fallbackUrl){
+    hintEl.textContent = `Searching YouTube for “${q}”…`; hintEl.classList.add("busy"); box.textContent = "";
+    try{
+      const results = await ytFind(q, 8);
+      hintEl.classList.remove("busy");
+      if(!results.length){ hintEl.textContent = "Nothing found. Try other words."; return }
+      hintEl.textContent = `${results.length} found. Click a picture to play it here.`;
+      renderYtResults(box, results, label, onPick);
+    }catch(e){
+      hintEl.classList.remove("busy");
+      hintEl.textContent = "";
+      const a = document.createElement("a"); a.href = fallbackUrl || ("https://www.youtube.com/results?search_query="+encodeURIComponent(q)); a.target="_blank"; a.rel="noopener"; a.textContent = "open the search on YouTube";
+      hintEl.append((SEARCH_ERR[e.reason] || "Search didn't work.")+" You can ", a, " and paste the link back.");
+    }
+  }
+  // The link finder: search, pick a result, hand its link to whoever asked.
+  let findPick = null;
+  function openFind(query, title, label, onPick){
+    findPick = onPick;
+    $("findTitle").textContent = title; $("findQ").value = query; $("findOpen").href = "https://www.youtube.com/results?search_query="+encodeURIComponent(query);
+    $("findSheet").classList.remove("hidden");
+    searchInto($("findResults"), $("findHint"), query, label, (r,b)=>{ onPick(r); b.textContent="Done"; b.disabled=true }, $("findOpen").href);
+    $("findGo").onclick = ()=>{ const q=$("findQ").value.trim(); if(!q) return; $("findOpen").href = "https://www.youtube.com/results?search_query="+encodeURIComponent(q); searchInto($("findResults"), $("findHint"), q, label, (r,b)=>{ onPick(r); b.textContent="Done"; b.disabled=true }, $("findOpen").href) };
+  }
+  $("findQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("findGo").click() } });
+  $("findClose").onclick = ()=> $("findSheet").classList.add("hidden");
+
   // ---------- supporting videos (dance, live, visuals for the display) ----------
   let vidSong = null;
   function songById(id){ return songs.find(x=>x.id===id) }
@@ -662,11 +734,14 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     $("vidTitle").textContent = `Videos for “${song.title}”`;
     $("vidUrl").value = "";
     const a = song.artist, t = song.title, bpm = song.bpm ? Math.round(song.bpm)+" bpm " : "";
-    const quick = [["Dance", `${a} ${t} dance`], ["Choreography", `${a} ${t} choreography`], ["Live", `${a} ${t} live`],
-      ["Music video", `${a} ${t} official video`], ["Visualizer", `${a} ${t} visualizer`], ["Lyrics", `${a} ${t} lyrics`],
-      ["Visuals for display", `vj loop visuals ${bpm}no sound`]];
-    $("vidQuick").replaceChildren(...quick.map(([label,q])=>{ const b=document.createElement("button"); b.type="button"; b.className="ghost"; b.textContent=label; b.title="Opens a YouTube search; paste the link you like back here"; b.onclick=()=>window.open("https://www.youtube.com/results?search_query="+enc(q.trim()), "_blank", "noopener"); return b }));
-    renderVideos(); $("vidSheet").classList.remove("hidden"); $("vidUrl").focus();
+    const quick = [["Dance", `${a} ${t} dance`, "dance"], ["Choreography", `${a} ${t} choreography`, "dance"], ["Live", `${a} ${t} live`, "live"],
+      ["Music video", `${a} ${t} official video`, "video"], ["Visualizer", `${a} ${t} visualizer`, "visuals"], ["Lyrics", `${a} ${t} lyrics`, "lyrics"],
+      ["Visuals for display", `vj loop visuals ${bpm}no sound`, "visuals"]];
+    const go = (q, kind) => searchInto($("vidResults"), $("vidResHint"), q.trim(), "Attach", (r,b)=>{ attachResult(r, kind); b.textContent="Attached"; b.disabled=true });
+    $("vidQuick").replaceChildren(...quick.map(([label,q,kind])=>{ const b=document.createElement("button"); b.type="button"; b.className="ghost"; b.textContent=label; b.onclick=()=>{ $("vidQ").value = q.trim(); go(q, kind) }; return b }));
+    $("vidQ").value = ""; $("vidResults").textContent = ""; $("vidResHint").textContent = "Pick a search above, or type your own.";
+    $("vidSearch").onclick = ()=>{ const q=$("vidQ").value.trim(); if(q) go(q, guessKind(q)) };
+    renderVideos(); $("vidSheet").classList.remove("hidden"); $("vidQ").focus();
   }
   function renderVideos(){
     const song = songById(vidSong.id); if(!song) return;
@@ -707,6 +782,14 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     $("vidHint").textContent = `Attached as ${KINDS[v.kind]}. Change the kind from the dropdown if it guessed wrong.`;
     $("vidUrl").value = "";
   }
+  function attachResult(r, kind){
+    const song = songById(vidSong.id); if(!song) return;
+    if(song.videos.some(v=>v.id===r.id)) return $("vidHint").textContent = "That video is already attached.";
+    song.videos.push(normVideo({url:r.url, id:r.id, kind: kind || guessKind(r.title), title:r.title}));
+    persist(); render(); renderVideos();
+    $("vidHint").textContent = `Attached “${r.title}” as ${KINDS[kind||guessKind(r.title)]}.`;
+  }
+  $("vidQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("vidSearch").click() } });
   $("vidAdd").onclick = ()=> attachVideo($("vidUrl").value.trim());
   $("vidUrl").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); attachVideo($("vidUrl").value.trim()) } });
   $("vidUrl").addEventListener("paste", e=>{ const t=(e.clipboardData||{}).getData ? e.clipboardData.getData("text") : ""; const urls=t.match(/https?:\/\/\S+/g)||[]; if(urls.length){ e.preventDefault(); (async()=>{ for(const u of urls) await attachVideo(u.trim()) })() } });
@@ -861,7 +944,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   }
 
   document.addEventListener("keydown", e=>{
-    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
+    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); $("findClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
     if(!$("stage").classList.contains("hidden")){ if(e.key==="ArrowRight") stageGo(1); if(e.key==="ArrowLeft") stageGo(-1); if(e.key.toLowerCase()==="m") $("stageMute").click() }
   });
   load(); render(); clearFormLists(); setStatus("Saved on this device."); prefillFromUrl();
