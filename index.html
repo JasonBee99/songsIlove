@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Songs I Love</title>
-<meta name="description" content="Collect the songs you love into lists: sets, remixes, road trips. Download and organize them with BeeGrab.">
+<meta name="description" content="Paste links, build mix lists with BPM, find other mixes and versions, and download them with BeeGrab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
@@ -46,11 +46,16 @@ input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--field);
 textarea{resize:vertical;min-height:44px}
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
 button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;border:0;padding:10px 20px}
+button:disabled{opacity:.5;cursor:default}
 .primary{background:var(--heart);color:#fff}
 .ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px;font-weight:500}
 .bee{background:var(--bee);color:#1c1600;padding:7px 14px}
 .bee::before{content:"⬇ ";font-weight:900}
-.actions{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.hint{font-size:.8rem;color:var(--muted);margin:4px 0 0;min-height:1.2em}
+.hint.busy::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid var(--line);border-top-color:var(--cobalt);border-radius:50%;margin-right:6px;vertical-align:-1px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bpmwrap{display:grid;grid-template-columns:110px 1fr;gap:10px}
 .toolbar{display:flex;gap:10px;align-items:center;margin:28px 0 12px;flex-wrap:wrap}
 .toolbar input{flex:1;min-width:180px}
 .lists{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
@@ -61,6 +66,7 @@ button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;border:0;
 .listhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);
   border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px}
 .listhead h2{font-size:1.1rem;margin:0 auto 0 0}
+.ghost.on{border-color:var(--cobalt);color:var(--cobalt)}
 .count{color:var(--muted);font-size:.9rem;margin:0 0 8px}
 ul{list-style:none;padding:0;margin:0}
 li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;
@@ -75,6 +81,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
 .meta a:hover{text-decoration:underline}
 .tag{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--muted)}
 .tag.l{border-color:var(--cobalt);color:var(--cobalt);cursor:pointer}
+.tag.bpm{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .note{margin:6px 0 0;font-size:.92rem}
 .row-actions{display:flex;gap:2px;flex-direction:column;align-items:flex-end}
 .icon{background:none;border:0;color:var(--muted);padding:6px 8px;font-weight:500;border-radius:8px}
@@ -83,30 +90,65 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .status{font-size:.8rem;color:var(--muted);margin-top:30px}
 .foot{font-size:.85rem;color:var(--muted);margin-top:8px}
-.foot a,.panel a{color:var(--cobalt)}
-.panel{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,520px);
+.foot a,.panel a,.sheet a{color:var(--cobalt)}
+.panel,.sheet{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,520px);
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;
   box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:9}
-.panel h3{margin:0 0 6px;font-size:1rem}
+.panel h3,.sheet h3{margin:0 0 6px;font-size:1rem}
 .panel p{margin:0 0 10px;font-size:.92rem}
-.panel .actions{justify-content:flex-start}
+.panel .actions,.sheet .actions{justify-content:flex-start}
+.sheet{width:min(94vw,640px);max-height:78vh;display:flex;flex-direction:column}
+.sheet .body{overflow:auto;margin:8px -6px 10px;padding:0 6px;flex:1}
+.sheet textarea{min-height:120px}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vrow .t{font-weight:700;margin:0}
+.vrow .a{color:var(--muted);margin:0;font-size:.9rem}
+.vrow .meta{margin-top:3px}
+.vrow .btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.vrow .btns button{padding:6px 10px;font-size:.85rem}
+.vrow.me{opacity:.6}
+.vid{display:grid;grid-template-columns:120px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.vid .th{width:120px;aspect-ratio:16/9;border-radius:8px;background:#000 center/cover no-repeat;cursor:pointer;position:relative;overflow:hidden}
+.vid .th::after{content:"▶";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:1.4rem;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.vid .th.playing{grid-column:1/-1;width:100%;aspect-ratio:16/9}
+.vid .th.playing::after{content:none}
+.vid .th iframe{width:100%;height:100%;border:0}
+.vid p{margin:0}
+.vid .k{font-size:.8rem;color:var(--muted)}
+.vid select{font:inherit;font-size:.8rem;color:var(--muted);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.quick button{padding:5px 11px;font-size:.85rem}
+.addvid{display:flex;gap:8px;margin:8px 0}
+.stage{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+.stage .host{flex:1;min-height:0}
+.stage .host iframe{width:100%;height:100%;border:0}
+.stage .bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:rgba(0,0,0,.85);color:#ddd;font-size:.9rem}
+.stage .bar .cap{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.stage .bar button{padding:6px 12px;font-size:.85rem;background:#222;color:#eee;border:1px solid #444}
+.stage.hide-bar .bar{opacity:0;transition:opacity .4s}
+.stage:hover .bar{opacity:1}
 .hidden{display:none}
-@media (max-width:540px){form{grid-template-columns:1fr}.row-actions{flex-direction:row}}
+@media (max-width:540px){form{grid-template-columns:1fr}.row-actions{flex-direction:row}.bpmwrap{grid-template-columns:90px 1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Songs I Love</h1>
-  <p class="sub">Collect songs into lists: sets, remixes, road trips. Download and organize them with BeeGrab.</p>
+  <p class="sub">Paste a link and the song fills itself in. Build mix lists with BPM, find other mixes and versions, keep dance and live videos with each song, and put the visuals on a screen. Download it all with BeeGrab.</p>
 
   <form id="form" autocomplete="off">
+    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="Paste a YouTube, SoundCloud, Spotify, Apple Music, Deezer or Bandcamp link"><p class="hint" id="hint"></p></div>
     <div><label for="title">Song</label><input id="title" required placeholder="Title"></div>
     <div><label for="artist">Artist</label><input id="artist" placeholder="Artist"></div>
-    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="https://youtube.com/… or soundcloud.com/…"></div>
-    <div><label for="lists">Lists</label><input id="lists" list="listNames" placeholder="Wedding set, DJ remixes"><datalist id="listNames"></datalist></div>
+    <div><label for="lists">Mix lists</label><input id="lists" list="listNames" placeholder="Wedding mix, DJ set"><datalist id="listNames"></datalist></div>
     <div><label for="tags">Tags</label><input id="tags" placeholder="road trip, 90s"></div>
-    <div class="full"><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
+    <div class="full bpmwrap">
+      <div><label for="bpm">BPM</label><input id="bpm" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="—"></div>
+      <div><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
+    </div>
     <div class="full actions">
+      <button type="button" class="ghost" id="manyBtn" title="Paste several links and add them all to the list in one go">Add several links</button>
+      <span style="flex:1"></span>
       <button type="button" class="ghost hidden" id="cancel">Cancel</button>
       <button type="submit" class="primary" id="save">Save song</button>
     </div>
@@ -121,6 +163,8 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   <div class="lists" id="listBar"></div>
   <div class="listhead hidden" id="listHead">
     <h2 id="listTitle"></h2>
+    <button class="ghost" id="sortBpm" type="button" title="Order the list by tempo, slowest first">Sort by BPM</button>
+    <button class="ghost" id="showVisuals" type="button" title="Full-screen, muted: plays this list's visual clips one after another, for a screen behind the set">Show visuals</button>
     <button class="bee" id="getList" type="button" title="Send every song in this list to BeeGrab">Download list with BeeGrab</button>
     <button class="ghost" id="renameList" type="button">Rename</button>
     <button class="ghost" id="deleteList" type="button">Delete list</button>
@@ -128,7 +172,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   <p class="count" id="count"></p>
   <ul id="list"></ul>
   <p class="status" id="status">Loading your songs…</p>
-  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a list and it downloads straight into it, filed by list.</p>
+  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a list and it downloads straight into it, filed by list. Song details and BPM come from the link's site, Deezer and Apple Music.</p>
 </div>
 
 <div class="panel hidden" id="beePanel" role="dialog" aria-labelledby="beeTitle">
@@ -140,24 +184,70 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   </div>
 </div>
 
+<div class="sheet hidden" id="manySheet" role="dialog" aria-labelledby="manyTitle">
+  <h3 id="manyTitle">Add several links</h3>
+  <p class="hint" id="manyHint">One link per line. Each song is looked up and added.</p>
+  <div class="body"><textarea id="manyText" placeholder="https://youtube.com/watch?v=…&#10;https://soundcloud.com/…"></textarea></div>
+  <div class="actions">
+    <button class="primary" id="manyAdd" type="button">Add all</button>
+    <button class="ghost" id="manyClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="verSheet" role="dialog" aria-labelledby="verTitle">
+  <h3 id="verTitle">Other mixes and versions</h3>
+  <p class="hint" id="verHint"></p>
+  <div class="body" id="verBody"></div>
+  <div class="actions">
+    <button class="ghost" id="verClose" type="button">Close</button>
+  </div>
+</div>
+<div class="sheet hidden" id="vidSheet" role="dialog" aria-labelledby="vidTitle">
+  <h3 id="vidTitle">Videos</h3>
+  <p class="hint" id="vidHint">Dance videos, live takes, visualizers and visuals for the display. Paste a YouTube link to keep it with the song.</p>
+  <div class="body">
+    <div class="addvid"><input id="vidUrl" type="url" placeholder="Paste a YouTube link"><button class="primary" id="vidAdd" type="button">Attach</button></div>
+    <p class="hint">Look on YouTube for:</p>
+    <div class="quick" id="vidQuick"></div>
+    <div id="vidList"></div>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="vidStage" type="button" title="Full-screen, muted, one after another">Show on display</button>
+    <button class="bee" id="vidBee" type="button" title="Send these videos to BeeGrab">Download videos</button>
+    <button class="ghost" id="vidClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="stage hidden" id="stage">
+  <div class="host" id="stageHost"></div>
+  <div class="bar">
+    <span class="cap" id="stageCap"></span>
+    <button type="button" id="stagePrev">◀ Prev</button>
+    <button type="button" id="stageNext">Next ▶</button>
+    <button type="button" id="stageMute">Unmute</button>
+    <button type="button" id="stageExit">Exit</button>
+  </div>
+</div>
+<audio id="player" preload="none"></audio>
+
 <script>
 (function(){
-  const BEEGRAB_SITE = "https://beegrab.jasonbeehost.com";
   const SOURCES = [
     {re:/youtu\.?be/i, name:"YouTube", color:"#E5322D"},
-    {re:/spotify/i, name:"Spotify", color:"#1DB954"},
+    {re:/spotify/i, name:"Spotify", color:"#1DB954", drm:true},
     {re:/soundcloud/i, name:"SoundCloud", color:"#FF6A00"},
-    {re:/music\.apple|itunes/i, name:"Apple Music", color:"#FA4D6A"},
+    {re:/music\.apple|itunes/i, name:"Apple Music", color:"#FA4D6A", drm:true},
     {re:/bandcamp/i, name:"Bandcamp", color:"#3A9AAE"},
-    {re:/tidal/i, name:"Tidal", color:"#8E8E9E"},
-    {re:/deezer/i, name:"Deezer", color:"#A238FF"}
+    {re:/tidal/i, name:"Tidal", color:"#8E8E9E", drm:true},
+    {re:/deezer/i, name:"Deezer", color:"#A238FF", drm:true}
   ];
   const $ = id => document.getElementById(id);
-  const LS_KEY = "songs-i-love-v1";        // songs (same key as before; songs gained a "lists" field)
+  const LS_KEY = "songs-i-love-v1";        // songs (same key as before; songs gained lists and bpm)
   const LS_LISTS = "songs-i-love-lists-v1"; // list names, so an empty list can exist
   let songs = [];
   let lists = [];          // names, in the order they were made
   let current = null;      // list name being viewed, or null for all
+  let sortBpm = false;
   let editingId = null;
   let pendingLinks = [];   // links behind the "Copy links" button of the BeeGrab panel
 
@@ -168,12 +258,31 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   }
   function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
   const splitNames = v => [...new Set(String(v||"").split(",").map(x=>x.trim()).filter(Boolean))];
+  const numOrNull = v => { const n = parseFloat(v); return isFinite(n) && n>0 ? Math.round(n*10)/10 : null };
+  const KINDS = {dance:"Dance", live:"Live", video:"Music video", visuals:"Visuals", lyrics:"Lyrics", other:"Other"};
+  function ytId(url){
+    try{
+      const u = new URL(url); const h = u.hostname.replace(/^(www|m|music)\./,"");
+      if(h==="youtu.be") return u.pathname.slice(1).split("/")[0] || null;
+      if(/(^|\.)youtube(-nocookie)?\.com$/.test(h)){
+        if(u.searchParams.get("v")) return u.searchParams.get("v");
+        const m = u.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{6,})/); if(m) return m[2];
+      }
+    }catch(e){}
+    return null;
+  }
+  const guessKind = t => /dance|choreo/i.test(t) ? "dance" : /\blive\b|concert|session|tiny desk/i.test(t) ? "live" : /visuali[sz]er|visuals|vj|loop|background|ambient/i.test(t) ? "visuals" : /lyric/i.test(t) ? "lyrics" : "video";
+  const normVideo = v => ({url:String(v.url||""), id:v.id||ytId(v.url), kind:KINDS[v.kind]?v.kind:"video", title:String(v.title||"")});
   const normSong = s => ({
     id:s.id||uid(), added:s.added||new Date().toISOString(), title:String(s.title||""),
-    artist:String(s.artist||""), link:String(s.link||""),
+    artist:String(s.artist||""), link:String(s.link||""), bpm:numOrNull(s.bpm),
     tags:Array.isArray(s.tags)?s.tags.map(String):[], lists:Array.isArray(s.lists)?s.lists.map(String):[],
+    videos:Array.isArray(s.videos)?s.videos.filter(v=>v&&v.url).map(normVideo):[],
     note:String(s.note||"")
   });
+  const isUrl = v => /^https?:\/\/\S+$/i.test(String(v||"").trim());
+  const fmtDur = sec => { sec=Math.round(sec||0); if(!sec) return ""; return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") };
+  const ytSearch = (a,t) => "https://www.youtube.com/results?search_query="+encodeURIComponent([a,t].filter(Boolean).join(" "));
 
   // ---------- storage ----------
   function persist(){
@@ -187,6 +296,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   function setStatus(t){ $("status").textContent = t }
   const inList = (s,name) => !name || s.lists.includes(name);
   const countIn = name => songs.filter(s=>inList(s,name)).length;
+  const addList = name => { if(name && !lists.includes(name)) lists.push(name) };
 
   // ---------- render ----------
   function renderLists(){
@@ -196,14 +306,15 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       b.textContent = label; if(n!=null){ const sm=document.createElement("small"); sm.textContent=n; b.appendChild(sm) }
       bar.appendChild(b); return b;
     };
-    chip("All songs", songs.length, current===null).onclick = ()=>{ current=null; render() };
-    for(const name of lists) chip(name, countIn(name), current===name).onclick = ()=>{ current = current===name?null:name; render() };
-    chip("+ New list", null, false, "new").onclick = newList;
+    chip("All songs", songs.length, current===null).onclick = ()=>{ current=null; render(); clearFormLists() };
+    for(const name of lists) chip(name, countIn(name), current===name).onclick = ()=>{ current = current===name?null:name; render(); clearFormLists() };
+    chip("+ New mix list", null, false, "new").onclick = newList;
     $("listNames").replaceChildren(...lists.map(n=>{ const o=document.createElement("option"); o.value=n; return o }));
-    const head = $("listHead");
-    head.classList.toggle("hidden", current===null);
+    $("listHead").classList.toggle("hidden", current===null);
     if(current!==null) $("listTitle").textContent = current;
+    $("sortBpm").classList.toggle("on", sortBpm);
   }
+  const matches = (s,q) => !q || [s.title,s.artist,s.note,s.tags.join(" "),s.lists.join(" ")].join(" ").toLowerCase().includes(q);
 
   function render(){
     if(current!==null && !lists.includes(current)) current = null;
@@ -211,15 +322,15 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     const q = $("q").value.trim().toLowerCase();
     const list = $("list"); list.textContent = "";
     const inView = songs.filter(s=>inList(s,current));
-    const shown = inView.filter(s => !q ||
-      [s.title,s.artist,s.note,s.tags.join(" "),s.lists.join(" ")].join(" ").toLowerCase().includes(q));
+    let shown = inView.filter(s=>matches(s,q));
+    if(current!==null && sortBpm) shown = shown.slice().sort((a,b)=>(a.bpm||1e9)-(b.bpm||1e9));
     const where = current===null ? "" : ` in ${current}`;
     $("count").textContent = inView.length
       ? (q ? `${shown.length} of ${inView.length} songs${where}` : `${inView.length} song${inView.length===1?"":"s"}${where}`)
       : "";
     const empty = t => { const li=document.createElement("li"); li.className="empty"; li.textContent=t; list.appendChild(li) };
-    if(!songs.length) return empty("No songs yet. Add the one stuck in your head right now.");
-    if(!inView.length) return empty(`Nothing in “${current}” yet. Add a song and put “${current}” in its Lists box.`);
+    if(!songs.length) return empty("No songs yet. Paste a link above and it fills itself in.");
+    if(!inView.length) return empty(`Nothing in “${current}” yet. Paste a link above, or “Add several links”, and they land here.`);
     if(!shown.length) return empty("Nothing matches that search.");
     for(const s of shown){
       const src = sourceOf(s.link);
@@ -231,22 +342,27 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       const a = document.createElement("p"); a.className="artist"; a.textContent=s.artist||"Unknown artist";
       body.append(t,a);
       const meta = document.createElement("div"); meta.className="meta";
+      if(s.bpm){ const b=document.createElement("span"); b.className="tag bpm"; b.textContent=Math.round(s.bpm)+" BPM"; meta.appendChild(b) }
       if(s.link){
         const link=document.createElement("a"); link.href=s.link; link.target="_blank"; link.rel="noopener";
         link.textContent = "Play on "+(src?src.name:"link"); meta.appendChild(link);
+        if(src && src.drm){ const y=document.createElement("a"); y.href=ytSearch(s.artist,s.title); y.target="_blank"; y.rel="noopener"; y.textContent="Find on YouTube"; y.title=src.name+" links can't be downloaded; find a YouTube link to use with BeeGrab"; meta.appendChild(y) }
       }
-      for(const l of s.lists){ if(l===current) continue; const sp=document.createElement("button"); sp.type="button"; sp.className="tag l"; sp.textContent=l; sp.onclick=()=>{ current=l; render(); window.scrollTo({top:$("listBar").offsetTop-10,behavior:"smooth"}) }; meta.appendChild(sp) }
+      for(const l of s.lists){ if(l===current) continue; const sp=document.createElement("button"); sp.type="button"; sp.className="tag l"; sp.textContent=l; sp.onclick=()=>{ current=l; render(); clearFormLists(); window.scrollTo({top:$("listBar").offsetTop-10,behavior:"smooth"}) }; meta.appendChild(sp) }
       for(const tg of s.tags){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
+      if(s.videos.length){ const v=document.createElement("button"); v.type="button"; v.className="tag l"; v.textContent=s.videos.length+(s.videos.length===1?" video":" videos"); v.onclick=()=>openVideos(s); meta.appendChild(v) }
       if(meta.childNodes.length) body.appendChild(meta);
       if(s.note){ const n=document.createElement("p"); n.className="note"; n.textContent=s.note; body.appendChild(n) }
       const acts = document.createElement("div"); acts.className="row-actions";
-      if(s.link){
+      if(s.link && !(src && src.drm)){
         const get=document.createElement("button"); get.type="button"; get.className="icon get"; get.textContent="BeeGrab";
         get.title="Download with BeeGrab"; get.onclick=()=>openBeeGrab([s.link], current); acts.appendChild(get);
       }
+      const ver=document.createElement("button"); ver.type="button"; ver.className="icon"; ver.textContent="Versions"; ver.title="Other mixes and versions of this song"; ver.onclick=()=>openVersions(s);
+      const vid=document.createElement("button"); vid.type="button"; vid.className="icon"; vid.textContent="Videos"; vid.title="Dance videos, live takes and visuals for this song"; vid.onclick=()=>openVideos(s);
       const ed=document.createElement("button"); ed.type="button"; ed.className="icon"; ed.textContent="Edit"; ed.onclick=()=>startEdit(s.id);
       const del=document.createElement("button"); del.type="button"; del.className="icon"; del.textContent="Delete"; del.onclick=()=>remove(s.id);
-      acts.append(ed,del);
+      acts.append(ver,vid,ed,del);
       li.append(disc,body,acts); list.appendChild(li);
     }
   }
@@ -257,29 +373,31 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       title:$("title").value.trim(),
       artist:$("artist").value.trim(),
       link:$("link").value.trim(),
+      bpm:numOrNull($("bpm").value),
       lists:splitNames($("lists").value),
       tags:splitNames($("tags").value),
       note:$("note").value.trim()
     };
   }
+  function clearFormLists(){ if(!editingId) $("lists").value = current===null ? "" : current }
   function clearForm(){
-    $("form").reset(); editingId=null;
-    if(current!==null) $("lists").value = current;   // a new song lands in the list being viewed
+    $("form").reset(); editingId=null; lastLooked=""; setHint("");
+    clearFormLists();
     $("save").textContent="Save song"; $("cancel").classList.add("hidden");
   }
   $("form").addEventListener("submit", e=>{
     e.preventDefault();
     const f = readForm(); if(!f.title) return;
-    for(const l of f.lists) if(!lists.includes(l)) lists.push(l);
+    f.lists.forEach(addList);
     if(editingId) songs = songs.map(s => s.id===editingId ? {...s,...f} : s);
     else songs.unshift({id:uid(), added:new Date().toISOString(), ...f});
-    clearForm(); render(); persist(); setStatus("Saved on this device."); $("title").focus();
+    clearForm(); render(); persist(); setStatus("Saved on this device."); $("link").focus();
   });
   $("cancel").onclick = clearForm;
   function startEdit(id){
     const s = songs.find(x=>x.id===id); if(!s) return;
-    editingId=id;
-    $("title").value=s.title; $("artist").value=s.artist; $("link").value=s.link;
+    editingId=id; lastLooked = s.link;
+    $("title").value=s.title; $("artist").value=s.artist; $("link").value=s.link; $("bpm").value=s.bpm||"";
     $("lists").value=s.lists.join(", "); $("tags").value=s.tags.join(", "); $("note").value=s.note;
     $("save").textContent="Update song"; $("cancel").classList.remove("hidden");
     window.scrollTo({top:0,behavior:"smooth"}); $("title").focus();
@@ -290,13 +408,17 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     songs = songs.filter(x=>x.id!==id); render(); persist();
   }
   $("q").addEventListener("input", render);
+  function addSong(f){
+    f.lists.forEach(addList);
+    const s = {id:uid(), added:new Date().toISOString(), ...normSong(f)};
+    songs.unshift(s); return s;
+  }
 
   // ---------- lists ----------
   function newList(){
-    const name = (prompt("Name the list (a set, a mood, a gig):")||"").trim();
+    const name = (prompt("Name the mix list (a set, a mood, a gig):")||"").trim();
     if(!name) return;
-    if(!lists.includes(name)) lists.push(name);
-    current = name; clearForm(); render(); persist(); $("title").focus();
+    addList(name); current = name; render(); clearFormLists(); persist(); $("link").focus();
   }
   $("renameList").onclick = ()=>{
     const name = (prompt("New name for this list:", current)||"").trim();
@@ -304,20 +426,339 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     if(lists.includes(name)) return alert("There is already a list called that.");
     lists = lists.map(l=>l===current?name:l);
     songs = songs.map(s=>({...s, lists:s.lists.map(l=>l===current?name:l)}));
-    current = name; render(); persist();
+    current = name; render(); clearFormLists(); persist();
   };
   $("deleteList").onclick = ()=>{
     const n = countIn(current);
     if(!confirm(`Delete the list “${current}”?${n?` Its ${n} song${n===1?"":"s"} stay in All songs.`:""}`)) return;
     lists = lists.filter(l=>l!==current);
     songs = songs.map(s=>({...s, lists:s.lists.filter(l=>l!==current)}));
-    current = null; render(); persist();
+    current = null; render(); clearFormLists(); persist();
   };
+  $("sortBpm").onclick = ()=>{ sortBpm = !sortBpm; render() };
   $("getList").onclick = ()=>{
     const q = $("q").value.trim().toLowerCase();
-    const urls = songs.filter(s=>inList(s,current) && s.link &&
-      (!q || [s.title,s.artist,s.note,s.tags.join(" ")].join(" ").toLowerCase().includes(q))).map(s=>s.link);
+    const urls = songs.filter(s=>inList(s,current) && s.link && matches(s,q) && !(sourceOf(s.link)||{}).drm).map(s=>s.link);
     openBeeGrab(urls, current);
+  };
+
+  // ---------- looking a link up ----------
+  // Each site is asked in the way it allows from a web page (oEmbed, the iTunes lookup, Deezer's
+  // JSONP API). Then Deezer is asked for the tempo. Nothing about the user is sent anywhere.
+  const jsonp = (url, timeout=8000) => new Promise((resolve, reject)=>{
+    const cb = "sil_"+Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const t = setTimeout(()=>{ done(); reject(new Error("timeout")) }, timeout);
+    function done(){ clearTimeout(t); delete window[cb]; s.remove() }
+    window[cb] = d => { done(); resolve(d) };
+    s.onerror = ()=>{ done(); reject(new Error("load")) };
+    s.src = url + (url.includes("?")?"&":"?") + "callback="+cb;
+    document.head.appendChild(s);
+  });
+  const getJson = async url => { const r = await fetch(url, {mode:"cors"}); if(!r.ok) throw new Error("HTTP "+r.status); return r.json() };
+  const deezer = path => jsonp("https://api.deezer.com/"+path+(path.includes("?")?"&":"?")+"output=jsonp");
+  const enc = encodeURIComponent;
+
+  const NOISE = /\s*[\(\[][^\)\]]*\b(official|video|audio|lyrics?|visuali[sz]er|hd|4k|hq|clip|mv|full album|free download|out now|premiere)\b[^\)\]]*[\)\]]/ig;
+  const clean = t => String(t||"").replace(NOISE,"").replace(/\s*\|.*$/,"").replace(/\s*#\w+/g,"").replace(/\s+/g," ").trim();
+  function splitTitle(t){
+    const c = clean(t);
+    const m = c.match(/^(.+?)\s+[-–—:]\s+(.+)$/);
+    return m ? {artist:m[1].trim(), title:m[2].trim()} : {artist:"", title:c};
+  }
+  const cleanChannel = a => String(a||"").replace(/\s*-\s*Topic$/i,"").replace(/VEVO$/i,"").replace(/\s*\(?official\)?/i,"").trim();
+  const slugWords = s => decodeURIComponent(s).replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase()).trim();
+
+  async function resolveLink(url){
+    let u; try{ u = new URL(url) }catch(e){ return null }
+    const h = u.hostname.replace(/^(www|m|music|mobile)\./,"");
+    if(/(^|\.)youtube\.com$|^youtu\.be$/.test(h)){
+      const d = await getJson("https://www.youtube.com/oembed?format=json&url="+enc(url));
+      const s = splitTitle(d.title);
+      return {title:s.title, artist:s.artist||cleanChannel(d.author_name), guessedArtist:!s.artist, provider:"YouTube"};
+    }
+    if(h==="open.spotify.com"){
+      const d = await getJson("https://open.spotify.com/oembed?url="+enc(url));
+      return {title:clean(d.title), artist:"", provider:"Spotify", needArtist:true};
+    }
+    if(/(^|\.)soundcloud\.com$/.test(h)){
+      const d = await getJson("https://soundcloud.com/oembed?format=json&url="+enc(url));
+      const m = String(d.title||"").match(/^(.*)\s+by\s+(.+)$/);
+      const s = splitTitle(m ? m[1] : d.title);
+      return {title:s.title, artist:s.artist||(m?m[2]:d.author_name)||"", provider:"SoundCloud"};
+    }
+    if(/(^|\.)apple\.com$/.test(h)){
+      const id = u.searchParams.get("i") || (u.pathname.match(/\/(?:id)?(\d+)\/?$/)||[])[1];
+      if(!id) return null;
+      const d = await getJson("https://itunes.apple.com/lookup?id="+enc(id)+"&entity=song&limit=1");
+      const t = (d.results||[]).find(x=>x.wrapperType==="track") || (d.results||[])[0];
+      return t ? {title:t.trackName||t.collectionName, artist:t.artistName, provider:"Apple Music"} : null;
+    }
+    if(/(^|\.)deezer\.com$/.test(h)){
+      const m = u.pathname.match(/\/(track|album)\/(\d+)/); if(!m) return null;
+      const d = await deezer(m[1]+"/"+m[2]); if(!d || d.error) return null;
+      return {title:d.title, artist:d.artist&&d.artist.name||"", provider:"Deezer", bpm:numOrNull(d.bpm), deezerDone:true};
+    }
+    if(/(^|\.)tidal\.com$/.test(h)){
+      const d = await getJson("https://oembed.tidal.com/?url="+enc(url));
+      const s = splitTitle(d.title||""); return {title:s.title, artist:s.artist||d.author_name||"", provider:"Tidal", needArtist:!(s.artist||d.author_name)};
+    }
+    if(/(^|\.)bandcamp\.com$/.test(h)){
+      const m = u.pathname.match(/\/(track|album)\/([^\/?#]+)/); if(!m) return null;
+      return {title:slugWords(m[2]), artist:slugWords(h.split(".")[0]), provider:"Bandcamp", guessedArtist:true};
+    }
+    const d = await getJson("https://noembed.com/embed?url="+enc(url));
+    if(!d || d.error) return null;
+    const s = splitTitle(d.title); return {title:s.title, artist:s.artist||d.author_name||"", provider:d.provider_name||h};
+  }
+
+  // Tempo (and a missing artist) from Deezer's catalogue.
+  async function enrich(r){
+    if(!r || !r.title || r.deezerDone) return r;
+    try{
+      const q = r.artist && !r.guessedArtist ? `artist:"${r.artist}" track:"${r.title}"` : (r.artist ? `${r.artist} ${r.title}` : r.title);
+      let d = await deezer("search?q="+enc(q)+"&limit=3");
+      if((!d || !d.data || !d.data.length) && r.artist) d = await deezer("search?q="+enc(`${r.artist} ${r.title}`)+"&limit=3");
+      const hit = d && d.data && d.data[0]; if(!hit) return r;
+      if(!r.artist || r.needArtist) r.artist = hit.artist.name;
+      const t = await deezer("track/"+hit.id);
+      if(t && !t.error && t.bpm) r.bpm = numOrNull(t.bpm);
+      r.deezerId = hit.id;
+    }catch(e){}
+    return r;
+  }
+  async function lookup(url){
+    let r = null;
+    try{ r = await resolveLink(url) }catch(e){ r = null }
+    return enrich(r);
+  }
+
+  let lastLooked = "", lookSeq = 0, lookTimer = null;
+  function setHint(t, busy){ $("hint").textContent = t; $("hint").classList.toggle("busy", !!busy) }
+  async function lookupIntoForm(){
+    const url = $("link").value.trim();
+    if(!isUrl(url) || url===lastLooked) return;
+    lastLooked = url; const seq = ++lookSeq;
+    setHint("Looking the song up…", true);
+    const r = await lookup(url);
+    if(seq!==lookSeq) return;
+    if(!r || !r.title){ setHint("Couldn't read that link. Type the song in."); return }
+    if(!$("title").value.trim()) $("title").value = r.title;
+    if(!$("artist").value.trim() && r.artist) $("artist").value = r.artist;
+    if(!$("bpm").value && r.bpm) $("bpm").value = r.bpm;
+    setHint(`Found on ${r.provider}: ${r.artist?r.artist+" – ":""}${r.title}${r.bpm?` · ${Math.round(r.bpm)} BPM`:""}. Check it and press Save.`);
+    if(current!==null && !editingId){ $("save").textContent = `Add to ${current}` }
+    $("save").focus();
+  }
+  $("link").addEventListener("input", ()=>{ clearTimeout(lookTimer); lookTimer = setTimeout(lookupIntoForm, 500) });
+  $("link").addEventListener("change", lookupIntoForm);
+  $("link").addEventListener("paste", e=>{
+    const text = (e.clipboardData||{}).getData ? e.clipboardData.getData("text") : "";
+    const urls = (text.match(/https?:\/\/\S+/g)||[]);
+    if(urls.length>1){ e.preventDefault(); addMany(urls) }
+  });
+
+  // Several links at once: each is looked up and saved straight into the list being viewed.
+  async function addMany(urls){
+    urls = [...new Set(urls.map(u=>u.trim()).filter(isUrl))];
+    if(!urls.length) return;
+    const have = new Set(songs.map(s=>s.link));
+    let added=0, skipped=0, n=0;
+    const into = current!==null ? ` into “${current}”` : "";
+    for(const url of urls){
+      n++; setStatus(`Adding ${n} of ${urls.length}${into}…`); $("manyHint").textContent = `Adding ${n} of ${urls.length}…`;
+      if(have.has(url)){ skipped++; continue }
+      const r = await lookup(url);
+      let title = r && r.title; let host = ""; try{ host = new URL(url).hostname.replace(/^www\./,"") }catch(e){}
+      addSong({title: title || ("Song from "+host), artist:(r&&r.artist)||"", link:url, bpm:r&&r.bpm, lists: current!==null?[current]:[], tags:[], note:""});
+      have.add(url); added++; render(); persist();
+    }
+    const msg = `Added ${added} song${added===1?"":"s"}${into}.${skipped?` ${skipped} already there.`:""}`;
+    setStatus(msg); $("manyHint").textContent = msg;
+  }
+  $("manyBtn").onclick = ()=>{ $("manyHint").textContent = current!==null ? `They'll be added to “${current}”.` : "One link per line. Each song is looked up and added."; $("manySheet").classList.remove("hidden"); $("manyText").focus() };
+  $("manyClose").onclick = ()=> $("manySheet").classList.add("hidden");
+  $("manyAdd").onclick = async ()=>{
+    const urls = $("manyText").value.match(/https?:\/\/\S+/g)||[];
+    if(!urls.length) return $("manyHint").textContent = "No links found. Paste one per line.";
+    $("manyAdd").disabled = true; await addMany(urls); $("manyAdd").disabled = false; $("manyText").value = "";
+  };
+
+  // ---------- other mixes and versions ----------
+  const norm = s => String(s||"").toLowerCase().replace(/[\(\[].*?[\)\]]/g," ").replace(/[^a-z0-9]+/g," ").trim();
+  const baseTitle = t => norm(t).replace(/\b(remix|mix|edit|version|remaster(ed)?|live|extended|radio|instrumental|acoustic|dub|feat|ft)\b.*$/,"").trim() || norm(t);
+  async function findVersions(song){
+    const found = new Map();
+    const put = v => { const k = norm(v.artist)+"|"+norm(v.title); if(!found.has(k)) found.set(k, v) };
+    const q1 = song.artist ? `artist:"${song.artist}" track:"${baseTitle(song.title)}"` : baseTitle(song.title);
+    const q2 = `${song.artist||""} ${baseTitle(song.title)}`.trim();
+    const tasks = [
+      deezer("search?q="+enc(q1)+"&limit=25").then(d=>(d&&d.data||[]).forEach(t=>put({title:t.title, artist:t.artist.name, dur:t.duration, link:t.link, preview:t.preview, deezerId:t.id, from:"Deezer"}))).catch(()=>{}),
+      deezer("search?q="+enc(q2)+"&limit=25").then(d=>(d&&d.data||[]).forEach(t=>put({title:t.title, artist:t.artist.name, dur:t.duration, link:t.link, preview:t.preview, deezerId:t.id, from:"Deezer"}))).catch(()=>{}),
+      getJson("https://itunes.apple.com/search?media=music&entity=song&limit=25&term="+enc(q2)).then(d=>(d.results||[]).forEach(t=>put({title:t.trackName, artist:t.artistName, dur:(t.trackTimeMillis||0)/1000, link:t.trackViewUrl, preview:t.previewUrl, from:"Apple Music"}))).catch(()=>{})
+    ];
+    await Promise.all(tasks);
+    const base = baseTitle(song.title);
+    let out = [...found.values()].filter(v => baseTitle(v.title)===base || norm(v.title).includes(base) || base.includes(baseTitle(v.title)));
+    if(!out.length) out = [...found.values()];
+    // BPM for the Deezer ones (a few at a time)
+    const dz = out.filter(v=>v.deezerId).slice(0,12);
+    await Promise.all(dz.map(v => deezer("track/"+v.deezerId).then(t=>{ if(t && t.bpm) v.bpm = numOrNull(t.bpm) }).catch(()=>{})));
+    const mine = norm(song.artist)+"|"+norm(song.title);
+    out.sort((a,b)=> (b.from==="Deezer")-(a.from==="Deezer") || (a.bpm?0:1)-(b.bpm?0:1) || a.title.localeCompare(b.title));
+    return out.map(v=>({...v, me: norm(v.artist)+"|"+norm(v.title)===mine}));
+  }
+  const player = $("player"); let playingBtn = null;
+  function stopPreview(){ player.pause(); player.removeAttribute("src"); if(playingBtn){ playingBtn.textContent="▶"; playingBtn=null } }
+  player.onended = stopPreview;
+  function togglePreview(btn, url){
+    if(playingBtn===btn){ stopPreview(); return }
+    stopPreview(); player.src = url; player.play().catch(()=>{}); playingBtn = btn; btn.textContent = "■";
+  }
+  async function openVersions(song){
+    $("verTitle").textContent = `Other mixes and versions of “${song.title}”`;
+    $("verHint").textContent = "Asking Deezer and Apple Music…"; $("verHint").classList.add("busy");
+    $("verBody").textContent = ""; $("verSheet").classList.remove("hidden");
+    const vs = await findVersions(song);
+    $("verHint").classList.remove("busy");
+    if(!vs.length){ $("verHint").textContent = "Nothing found. Try editing the title to just the song name."; return }
+    $("verHint").textContent = `${vs.length} found. ▶ plays a 30-second preview. “Add” puts it in ${current!==null?`“${current}”`:"your songs"} with the store link; use “Find on YouTube” to get a link BeeGrab can download.`;
+    const body = $("verBody");
+    for(const v of vs){
+      const row = document.createElement("div"); row.className = "vrow"+(v.me?" me":"");
+      const left = document.createElement("div");
+      const t = document.createElement("p"); t.className="t"; t.textContent = v.title;
+      const a = document.createElement("p"); a.className="a"; a.textContent = v.artist + (v.me ? "  · this one" : "");
+      const meta = document.createElement("div"); meta.className="meta";
+      if(v.bpm){ const b=document.createElement("span"); b.className="tag bpm"; b.textContent=Math.round(v.bpm)+" BPM"; meta.appendChild(b) }
+      if(v.dur){ const d=document.createElement("span"); d.className="tag"; d.textContent=fmtDur(v.dur); meta.appendChild(d) }
+      const f=document.createElement("span"); f.className="tag"; f.textContent=v.from; meta.appendChild(f);
+      const y=document.createElement("a"); y.href=ytSearch(v.artist, v.title); y.target="_blank"; y.rel="noopener"; y.textContent="Find on YouTube"; meta.appendChild(y);
+      left.append(t,a,meta);
+      const btns = document.createElement("div"); btns.className="btns";
+      if(v.preview){ const p=document.createElement("button"); p.type="button"; p.className="ghost"; p.textContent="▶"; p.title="30-second preview"; p.onclick=()=>togglePreview(p, v.preview); btns.appendChild(p) }
+      if(!v.me){
+        const add=document.createElement("button"); add.type="button"; add.className="primary"; add.textContent="Add";
+        add.onclick=()=>{ addSong({title:v.title, artist:v.artist, link:v.link||"", bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}” found on ${v.from}`}); render(); persist(); add.textContent="Added"; add.disabled=true; setStatus(`Added “${v.title}”${current!==null?` to “${current}”`:""}.`) };
+        btns.appendChild(add);
+      }
+      row.append(left, btns); body.appendChild(row);
+    }
+  }
+  $("verClose").onclick = ()=>{ stopPreview(); $("verSheet").classList.add("hidden") };
+
+  // ---------- supporting videos (dance, live, visuals for the display) ----------
+  let vidSong = null;
+  function songById(id){ return songs.find(x=>x.id===id) }
+  function openVideos(song){
+    vidSong = song;
+    $("vidTitle").textContent = `Videos for “${song.title}”`;
+    $("vidUrl").value = "";
+    const a = song.artist, t = song.title, bpm = song.bpm ? Math.round(song.bpm)+" bpm " : "";
+    const quick = [["Dance", `${a} ${t} dance`], ["Choreography", `${a} ${t} choreography`], ["Live", `${a} ${t} live`],
+      ["Music video", `${a} ${t} official video`], ["Visualizer", `${a} ${t} visualizer`], ["Lyrics", `${a} ${t} lyrics`],
+      ["Visuals for display", `vj loop visuals ${bpm}no sound`]];
+    $("vidQuick").replaceChildren(...quick.map(([label,q])=>{ const b=document.createElement("button"); b.type="button"; b.className="ghost"; b.textContent=label; b.title="Opens a YouTube search; paste the link you like back here"; b.onclick=()=>window.open("https://www.youtube.com/results?search_query="+enc(q.trim()), "_blank", "noopener"); return b }));
+    renderVideos(); $("vidSheet").classList.remove("hidden"); $("vidUrl").focus();
+  }
+  function renderVideos(){
+    const song = songById(vidSong.id); if(!song) return;
+    const box = $("vidList"); box.textContent = "";
+    if(!song.videos.length){ const p=document.createElement("p"); p.className="hint"; p.textContent="No videos attached yet."; box.appendChild(p) }
+    song.videos.forEach((v,i)=>{
+      const row = document.createElement("div"); row.className="vid";
+      const th = document.createElement("div"); th.className="th";
+      if(v.id){ th.style.backgroundImage = `url(https://i.ytimg.com/vi/${v.id}/mqdefault.jpg)`; th.onclick = ()=>{ if(th.classList.contains("playing")) return; th.classList.add("playing"); const f=document.createElement("iframe"); f.src=`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`; f.allow="autoplay; fullscreen; picture-in-picture"; f.allowFullscreen=true; th.replaceChildren(f) } }
+      else { th.onclick = ()=>window.open(v.url, "_blank", "noopener") }
+      const mid = document.createElement("div");
+      const t = document.createElement("p"); t.textContent = v.title || v.url; t.style.fontWeight="700";
+      const k = document.createElement("p"); k.className="k";
+      const sel = document.createElement("select");
+      for(const [key,label] of Object.entries(KINDS)){ const o=document.createElement("option"); o.value=key; o.textContent=label; if(key===v.kind) o.selected=true; sel.appendChild(o) }
+      sel.onchange = ()=>{ v.kind = sel.value; persist(); render() };
+      const open = document.createElement("a"); open.href=v.url; open.target="_blank"; open.rel="noopener"; open.textContent=" open ↗"; open.style.marginLeft="8px"; open.style.color="var(--cobalt)";
+      k.append(sel, open); mid.append(t,k);
+      const x = document.createElement("button"); x.type="button"; x.className="icon"; x.textContent="Remove";
+      x.onclick = ()=>{ song.videos.splice(i,1); persist(); render(); renderVideos() };
+      row.append(th, mid, x); box.appendChild(row);
+    });
+    $("vidStage").disabled = !song.videos.some(v=>v.id);
+    $("vidBee").disabled = !song.videos.length;
+  }
+  async function attachVideo(url){
+    const song = songById(vidSong.id); if(!song || !isUrl(url)) return;
+    if(song.videos.some(v=>v.url===url)) return $("vidHint").textContent = "That video is already attached.";
+    const v = normVideo({url, kind:"video", title:""});
+    $("vidHint").textContent = "Reading the video's title…";
+    try{
+      const d = v.id ? await getJson("https://www.youtube.com/oembed?format=json&url="+enc(url)) : await getJson("https://noembed.com/embed?url="+enc(url));
+      if(d && d.title){ v.title = d.title; v.kind = guessKind(d.title) }
+    }catch(e){}
+    if(!v.title){ try{ v.title = new URL(url).hostname.replace(/^www\./,"") }catch(e){ v.title = url } }
+    song.videos.push(v); persist(); render(); renderVideos();
+    $("vidHint").textContent = `Attached as ${KINDS[v.kind]}. Change the kind from the dropdown if it guessed wrong.`;
+    $("vidUrl").value = "";
+  }
+  $("vidAdd").onclick = ()=> attachVideo($("vidUrl").value.trim());
+  $("vidUrl").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); attachVideo($("vidUrl").value.trim()) } });
+  $("vidUrl").addEventListener("paste", e=>{ const t=(e.clipboardData||{}).getData ? e.clipboardData.getData("text") : ""; const urls=t.match(/https?:\/\/\S+/g)||[]; if(urls.length){ e.preventDefault(); (async()=>{ for(const u of urls) await attachVideo(u.trim()) })() } });
+  $("vidClose").onclick = ()=> $("vidSheet").classList.add("hidden");
+  $("vidBee").onclick = ()=>{ const song = songById(vidSong.id); if(song) openBeeGrab(song.videos.map(v=>v.url), (current!==null?current+" – ":"")+song.title+" videos") };
+  $("vidStage").onclick = ()=>{ const song = songById(vidSong.id); if(song) startStage(clipsOf([song]), song.title) };
+
+  // Full-screen display: the list's visual clips, muted, one after another (YouTube IFrame API).
+  function clipsOf(list){
+    const all = []; for(const s of list) for(const v of s.videos) if(v.id) all.push({id:v.id, title:v.title||s.title, song:s.title, kind:v.kind});
+    const vis = all.filter(c=>c.kind==="visuals");
+    return vis.length ? vis : all;
+  }
+  let ytApi = null, stagePlayer = null, stageQueue = [], stageIdx = 0, stageMuted = true, barTimer = null;
+  function loadYT(){
+    if(ytApi) return ytApi;
+    ytApi = new Promise(resolve=>{
+      if(window.YT && window.YT.Player) return resolve(window.YT);
+      window.onYouTubeIframeAPIReady = ()=>resolve(window.YT);
+      const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+    });
+    return ytApi;
+  }
+  async function startStage(queue, what){
+    if(!queue.length) return alert(`No clips to show${what?` for “${what}”`:""} yet. Open a song's Videos, paste a YouTube link, and set its kind to Visuals.`);
+    stageQueue = queue; stageIdx = 0;
+    const st = $("stage"); st.classList.remove("hidden"); document.body.style.overflow = "hidden";
+    try{ await st.requestFullscreen() }catch(e){}
+    const YT = await loadYT();
+    const host = document.createElement("div"); $("stageHost").replaceChildren(host);
+    stagePlayer = new YT.Player(host, {
+      videoId: queue[0].id, width:"100%", height:"100%",
+      playerVars:{autoplay:1, controls:0, rel:0, modestbranding:1, playsinline:1, iv_load_policy:3, mute: stageMuted?1:0},
+      events:{
+        onReady: e => { if(stageMuted) e.target.mute(); else e.target.unMute(); e.target.playVideo(); stageCaption() },
+        onStateChange: e => { if(e.data===YT.PlayerState.ENDED) stageGo(1) },
+        onError: () => stageGo(1)
+      }
+    });
+    stageCaption(); hideBarSoon();
+  }
+  function stageCaption(){ const c = stageQueue[stageIdx]; $("stageCap").textContent = c ? `${stageIdx+1}/${stageQueue.length} · ${c.song}${c.title && c.title!==c.song ? " — "+c.title : ""}` : ""; $("stageMute").textContent = stageMuted ? "Unmute" : "Mute" }
+  function stageGo(d){ if(!stageQueue.length) return; stageIdx = (stageIdx + d + stageQueue.length) % stageQueue.length; if(stagePlayer && stagePlayer.loadVideoById) stagePlayer.loadVideoById(stageQueue[stageIdx].id); stageCaption() }
+  function stopStage(){
+    try{ if(stagePlayer && stagePlayer.destroy) stagePlayer.destroy() }catch(e){} stagePlayer = null;
+    $("stageHost").textContent = ""; $("stage").classList.add("hidden"); document.body.style.overflow = "";
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  }
+  function hideBarSoon(){ clearTimeout(barTimer); $("stage").classList.remove("hide-bar"); barTimer = setTimeout(()=>$("stage").classList.add("hide-bar"), 3000) }
+  $("stage").addEventListener("mousemove", hideBarSoon);
+  $("stagePrev").onclick = ()=>stageGo(-1);
+  $("stageNext").onclick = ()=>stageGo(1);
+  $("stageMute").onclick = ()=>{ stageMuted = !stageMuted; if(stagePlayer){ stageMuted ? stagePlayer.mute() : stagePlayer.unMute() } stageCaption() };
+  $("stageExit").onclick = stopStage;
+  document.addEventListener("fullscreenchange", ()=>{ if(!document.fullscreenElement && !$("stage").classList.contains("hidden")) stopStage() });
+  $("showVisuals").onclick = ()=>{
+    const q = $("q").value.trim().toLowerCase();
+    let inView = songs.filter(s=>inList(s,current) && matches(s,q));
+    if(sortBpm) inView = inView.slice().sort((a,b)=>(a.bpm||1e9)-(b.bpm||1e9));
+    startStage(clipsOf(inView), current);
   };
 
   // ---------- BeeGrab ----------
@@ -332,14 +773,13 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   let hideTimer = null;
   function openBeeGrab(urls, listName){
     urls = [...new Set(urls.filter(u=>/^https?:\/\//i.test(u)))];
-    if(!urls.length) return alert("None of these songs has a link to download.");
+    if(!urls.length) return alert("None of these songs has a link BeeGrab can download (store links like Spotify or Apple Music are copy-protected). Use “Find on YouTube” to swap one in.");
     if(urls.length>60 && !confirm(`That's ${urls.length} links at once. BeeGrab may refuse a link that long; send it anyway?`)) return;
     pendingLinks = urls;
     $("beePanel").classList.add("hidden");
     let left = false;
     const gone = ()=>{ left = true };
     document.addEventListener("visibilitychange", gone); window.addEventListener("blur", gone);
-    // A hidden frame hands the link to the operating system without leaving this page.
     let f = document.getElementById("beeFrame");
     if(!f){ f=document.createElement("iframe"); f.id="beeFrame"; f.style.display="none"; document.body.appendChild(f) }
     f.src = beegrabUrl(urls, listName);
@@ -347,7 +787,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     clearTimeout(hideTimer);
     hideTimer = setTimeout(()=>{
       document.removeEventListener("visibilitychange", gone); window.removeEventListener("blur", gone);
-      if(!left && !document.hidden) $("beePanel").classList.remove("hidden");   // nothing took the link
+      if(!left && !document.hidden) $("beePanel").classList.remove("hidden");
     }, 1800);
   }
   $("beeClose").onclick = ()=> $("beePanel").classList.add("hidden");
@@ -358,7 +798,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
 
   // ---------- export / import ----------
   $("exportBtn").onclick = ()=>{
-    const data = JSON.stringify({app:"songs-i-love", v:2, lists, songs},null,2);
+    const data = JSON.stringify({app:"songs-i-love", v:4, lists, songs},null,2);
     const url = URL.createObjectURL(new Blob([data],{type:"application/json"}));
     const a = document.createElement("a"); a.href=url; a.download="songs-i-love.json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -370,14 +810,14 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       const raw = JSON.parse(await file.text());
       const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.songs) ? raw.songs : null);
       if(!arr) throw 0;
-      for(const l of (raw && Array.isArray(raw.lists) ? raw.lists : [])) if(l && !lists.includes(String(l))) lists.push(String(l));
+      for(const l of (raw && Array.isArray(raw.lists) ? raw.lists : [])) addList(String(l));
       const known = new Set(songs.map(s=>s.id));
       let added = 0;
       for(const s of arr){
         if(!s || !s.title) continue;
         const item = normSong(s);
         if(known.has(item.id)) continue;
-        for(const l of item.lists) if(!lists.includes(l)) lists.push(l);
+        item.lists.forEach(addList);
         songs.push(item); added++;
       }
       render(); persist(); setStatus(`Imported ${added} song${added===1?"":"s"}.`);
@@ -389,14 +829,20 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   function prefillFromUrl(){
     const p = new URLSearchParams(location.search);
     if(!p.has("add") && !p.has("link") && !p.has("title")) return;
-    $("title").value = p.get("title")||""; $("artist").value = p.get("artist")||"";
+    const s = splitTitle(p.get("title")||"");
+    $("title").value = s.title; $("artist").value = p.get("artist")||s.artist;
     $("link").value = p.get("link")||""; $("lists").value = p.get("list")||"";
     history.replaceState(null, "", location.pathname);
     setStatus("Check the details and press Save song.");
-    ($("title").value ? $("artist") : $("title")).focus();
+    if(isUrl($("link").value)) lookupIntoForm();
+    ($("title").value ? $("save") : $("title")).focus();
   }
 
-  load(); render(); setStatus("Saved on this device."); prefillFromUrl();
+  document.addEventListener("keydown", e=>{
+    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
+    if(!$("stage").classList.contains("hidden")){ if(e.key==="ArrowRight") stageGo(1); if(e.key==="ArrowLeft") stageGo(-1); if(e.key.toLowerCase()==="m") $("stageMute").click() }
+  });
+  load(); render(); clearFormLists(); setStatus("Saved on this device."); prefillFromUrl();
 })();
 </script>
 </body>
