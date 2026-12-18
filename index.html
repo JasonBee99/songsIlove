@@ -694,6 +694,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
       const d = v.id ? await getJson("https://www.youtube.com/oembed?format=json&url="+enc(url)) : await getJson("https://noembed.com/embed?url="+enc(url));
       if(d && d.title){ v.title = d.title; v.kind = guessKind(d.title) }
     }catch(e){}
+    if(!v.title && v.id){ $("vidHint").textContent = "YouTube doesn't know that link. Check it and try again."; return }
     if(!v.title){ try{ v.title = new URL(url).hostname.replace(/^www\./,"") }catch(e){ v.title = url } }
     song.videos.push(v); persist(); render(); renderVideos();
     $("vidHint").textContent = `Attached as ${KINDS[v.kind]}. Change the kind from the dropdown if it guessed wrong.`;
