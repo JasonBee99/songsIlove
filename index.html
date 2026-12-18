@@ -390,7 +390,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     const f = readForm(); if(!f.title) return;
     f.lists.forEach(addList);
     if(editingId) songs = songs.map(s => s.id===editingId ? {...s,...f} : s);
-    else songs.unshift({id:uid(), added:new Date().toISOString(), ...f});
+    else songs.unshift(normSong(f));
     clearForm(); render(); persist(); setStatus("Saved on this device."); $("link").focus();
   });
   $("cancel").onclick = clearForm;
@@ -410,7 +410,7 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   $("q").addEventListener("input", render);
   function addSong(f){
     f.lists.forEach(addList);
-    const s = {id:uid(), added:new Date().toISOString(), ...normSong(f)};
+    const s = normSong(f);
     songs.unshift(s); return s;
   }
 
