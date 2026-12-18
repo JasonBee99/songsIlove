@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Songs I Love</title>
+<meta name="description" content="Collect the songs you love into lists: sets, remixes, road trips. Download and organize them with BeeGrab.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#EEEAF6; --card:#FFFFFF; --ink:#24203B; --muted:#6B6585;
-  --line:#D9D3E8; --cobalt:#3B4CCA; --heart:#E0507F; --field:#F7F5FB;
+  --line:#D9D3E8; --cobalt:#3B4CCA; --heart:#E0507F; --field:#F7F5FB; --bee:#F5B301;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -47,9 +48,19 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 button{font:inherit;font-weight:700;cursor:pointer;border-radius:999px;border:0;padding:10px 20px}
 .primary{background:var(--heart);color:#fff}
 .ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px;font-weight:500}
+.bee{background:var(--bee);color:#1c1600;padding:7px 14px}
+.bee::before{content:"⬇ ";font-weight:900}
 .actions{display:flex;gap:10px;align-items:center;justify-content:flex-end}
 .toolbar{display:flex;gap:10px;align-items:center;margin:28px 0 12px;flex-wrap:wrap}
 .toolbar input{flex:1;min-width:180px}
+.lists{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.chip{background:var(--card);border:1px solid var(--line);color:var(--muted);padding:6px 14px;font-weight:500}
+.chip small{opacity:.7;font-weight:400;margin-left:4px}
+.chip.on{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.chip.new{border-style:dashed;background:transparent}
+.listhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 10px}
+.listhead h2{font-size:1.1rem;margin:0 auto 0 0}
 .count{color:var(--muted);font-size:.9rem;margin:0 0 8px}
 ul{list-style:none;padding:0;margin:0}
 li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;
@@ -59,31 +70,42 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   opacity:.92}
 .title{font-weight:700;font-size:1.05rem;margin:0}
 .artist{color:var(--muted);margin:0}
-.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:.85rem}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:.85rem;align-items:center}
 .meta a{color:var(--cobalt);font-weight:500;text-decoration:none}
 .meta a:hover{text-decoration:underline}
 .tag{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 10px;color:var(--muted)}
+.tag.l{border-color:var(--cobalt);color:var(--cobalt);cursor:pointer}
 .note{margin:6px 0 0;font-size:.92rem}
-.row-actions{display:flex;gap:4px}
+.row-actions{display:flex;gap:2px;flex-direction:column;align-items:flex-end}
 .icon{background:none;border:0;color:var(--muted);padding:6px 8px;font-weight:500;border-radius:8px}
 .icon:hover{color:var(--ink);background:var(--field)}
+.icon.get{color:#a87400}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 .status{font-size:.8rem;color:var(--muted);margin-top:30px}
+.foot{font-size:.85rem;color:var(--muted);margin-top:8px}
+.foot a,.panel a{color:var(--cobalt)}
+.panel{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,520px);
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+  box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:9}
+.panel h3{margin:0 0 6px;font-size:1rem}
+.panel p{margin:0 0 10px;font-size:.92rem}
+.panel .actions{justify-content:flex-start}
 .hidden{display:none}
-@media (max-width:540px){form{grid-template-columns:1fr}}
+@media (max-width:540px){form{grid-template-columns:1fr}.row-actions{flex-direction:row}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Songs I Love</h1>
-  <p class="sub">Paste a link, note who sang it, keep it forever.</p>
+  <p class="sub">Collect songs into lists: sets, remixes, road trips. Download and organize them with BeeGrab.</p>
 
   <form id="form" autocomplete="off">
     <div><label for="title">Song</label><input id="title" required placeholder="Title"></div>
     <div><label for="artist">Artist</label><input id="artist" placeholder="Artist"></div>
-    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="https://youtube.com/… or open.spotify.com/…"></div>
+    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="https://youtube.com/… or soundcloud.com/…"></div>
+    <div><label for="lists">Lists</label><input id="lists" list="listNames" placeholder="Wedding set, DJ remixes"><datalist id="listNames"></datalist></div>
     <div><label for="tags">Tags</label><input id="tags" placeholder="road trip, 90s"></div>
-    <div><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
+    <div class="full"><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
     <div class="full actions">
       <button type="button" class="ghost hidden" id="cancel">Cancel</button>
       <button type="submit" class="primary" id="save">Save song</button>
@@ -96,13 +118,31 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     <button class="ghost" id="importBtn" type="button">Import</button>
     <input id="importFile" type="file" accept="application/json,.json" class="hidden">
   </div>
+  <div class="lists" id="listBar"></div>
+  <div class="listhead hidden" id="listHead">
+    <h2 id="listTitle"></h2>
+    <button class="bee" id="getList" type="button" title="Send every song in this list to BeeGrab">Download list with BeeGrab</button>
+    <button class="ghost" id="renameList" type="button">Rename</button>
+    <button class="ghost" id="deleteList" type="button">Delete list</button>
+  </div>
   <p class="count" id="count"></p>
   <ul id="list"></ul>
   <p class="status" id="status">Loading your songs…</p>
+  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a list and it downloads straight into it, filed by list.</p>
+</div>
+
+<div class="panel hidden" id="beePanel" role="dialog" aria-labelledby="beeTitle">
+  <h3 id="beeTitle">Didn't open?</h3>
+  <p id="beeText">BeeGrab is a desktop app for Windows, Mac and Linux that downloads and organizes your songs. If it isn't installed on this computer yet, get it from <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">beegrab.jasonbeehost.com</a>, or copy the links and paste them in.</p>
+  <div class="actions">
+    <button class="ghost" id="beeCopy" type="button">Copy links</button>
+    <button class="ghost" id="beeClose" type="button">Close</button>
+  </div>
 </div>
 
 <script>
 (function(){
+  const BEEGRAB_SITE = "https://beegrab.jasonbeehost.com";
   const SOURCES = [
     {re:/youtu\.?be/i, name:"YouTube", color:"#E5322D"},
     {re:/spotify/i, name:"Spotify", color:"#1DB954"},
@@ -113,10 +153,13 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     {re:/deezer/i, name:"Deezer", color:"#A238FF"}
   ];
   const $ = id => document.getElementById(id);
+  const LS_KEY = "songs-i-love-v1";        // songs (same key as before; songs gained a "lists" field)
+  const LS_LISTS = "songs-i-love-lists-v1"; // list names, so an empty list can exist
   let songs = [];
+  let lists = [];          // names, in the order they were made
+  let current = null;      // list name being viewed, or null for all
   let editingId = null;
-  let docRef = null;          // db doc when available
-  const LS_KEY = "songs-i-love-v1";
+  let pendingLinks = [];   // links behind the "Copy links" button of the BeeGrab panel
 
   function sourceOf(url){
     if(!url) return null;
@@ -124,63 +167,60 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
     try{ return {name:new URL(url).hostname.replace(/^www\./,""), color:"#7A74A0"} }catch(e){ return null }
   }
   function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
+  const splitNames = v => [...new Set(String(v||"").split(",").map(x=>x.trim()).filter(Boolean))];
+  const normSong = s => ({
+    id:s.id||uid(), added:s.added||new Date().toISOString(), title:String(s.title||""),
+    artist:String(s.artist||""), link:String(s.link||""),
+    tags:Array.isArray(s.tags)?s.tags.map(String):[], lists:Array.isArray(s.lists)?s.lists.map(String):[],
+    note:String(s.note||"")
+  });
 
   // ---------- storage ----------
-  function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(songs)) }catch(e){} }
-  function loadLocal(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"[]") }catch(e){ return [] } }
-
-  async function persist(){
-    saveLocal();
-    if(docRef){
-      try{ await docRef.set({songs}); setStatus("Saved to your account — available on every device.") }
-      catch(e){ setStatus("Saved on this device only (account save failed: "+(e.code||"error")+").") }
-    }
+  function persist(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(songs)); localStorage.setItem(LS_LISTS, JSON.stringify(lists)) }catch(e){}
+  }
+  function load(){
+    try{ songs = (JSON.parse(localStorage.getItem(LS_KEY)||"[]")||[]).map(normSong) }catch(e){ songs=[] }
+    try{ lists = JSON.parse(localStorage.getItem(LS_LISTS)||"[]")||[] }catch(e){ lists=[] }
+    for(const s of songs) for(const l of s.lists) if(!lists.includes(l)) lists.push(l);
   }
   function setStatus(t){ $("status").textContent = t }
-
-  async function initDb(){
-    songs = loadLocal(); render();
-    setStatus("Saved on this device.");
-    try{
-      const db = await claude.use("db");
-      const user = await claude.use("user");
-      const id = user ? await user.id() : null;
-      if(!db || !id) return;
-      docRef = db.collection("data/users/"+id).doc("library");
-      const snap = await docRef.get();
-      if(snap.exists){
-        const remote = (snap.data().songs)||[];
-        // merge any local-only songs in
-        const known = new Set(remote.map(s=>s.id));
-        const extra = songs.filter(s=>!known.has(s.id));
-        songs = remote.concat(extra);
-        if(extra.length) await persist(); else saveLocal();
-      } else if(songs.length){
-        await persist();
-      }
-      render();
-      setStatus("Synced to your account — available on every device.");
-    }catch(e){ /* stay local */ }
-  }
+  const inList = (s,name) => !name || s.lists.includes(name);
+  const countIn = name => songs.filter(s=>inList(s,name)).length;
 
   // ---------- render ----------
+  function renderLists(){
+    const bar = $("listBar"); bar.textContent = "";
+    const chip = (label, n, on, cls) => {
+      const b = document.createElement("button"); b.type="button"; b.className="chip"+(on?" on":"")+(cls?" "+cls:"");
+      b.textContent = label; if(n!=null){ const sm=document.createElement("small"); sm.textContent=n; b.appendChild(sm) }
+      bar.appendChild(b); return b;
+    };
+    chip("All songs", songs.length, current===null).onclick = ()=>{ current=null; render() };
+    for(const name of lists) chip(name, countIn(name), current===name).onclick = ()=>{ current = current===name?null:name; render() };
+    chip("+ New list", null, false, "new").onclick = newList;
+    $("listNames").replaceChildren(...lists.map(n=>{ const o=document.createElement("option"); o.value=n; return o }));
+    const head = $("listHead");
+    head.classList.toggle("hidden", current===null);
+    if(current!==null) $("listTitle").textContent = current;
+  }
+
   function render(){
+    if(current!==null && !lists.includes(current)) current = null;
+    renderLists();
     const q = $("q").value.trim().toLowerCase();
     const list = $("list"); list.textContent = "";
-    const shown = songs.filter(s => !q ||
-      [s.title,s.artist,s.note,(s.tags||[]).join(" ")].join(" ").toLowerCase().includes(q));
-    $("count").textContent = songs.length
-      ? (q ? `${shown.length} of ${songs.length} songs` : `${songs.length} song${songs.length===1?"":"s"}`)
+    const inView = songs.filter(s=>inList(s,current));
+    const shown = inView.filter(s => !q ||
+      [s.title,s.artist,s.note,s.tags.join(" "),s.lists.join(" ")].join(" ").toLowerCase().includes(q));
+    const where = current===null ? "" : ` in ${current}`;
+    $("count").textContent = inView.length
+      ? (q ? `${shown.length} of ${inView.length} songs${where}` : `${inView.length} song${inView.length===1?"":"s"}${where}`)
       : "";
-    if(!songs.length){
-      const li=document.createElement("li"); li.className="empty";
-      li.textContent="No songs yet. Add the one stuck in your head right now.";
-      list.appendChild(li); return;
-    }
-    if(!shown.length){
-      const li=document.createElement("li"); li.className="empty";
-      li.textContent="Nothing matches that search."; list.appendChild(li); return;
-    }
+    const empty = t => { const li=document.createElement("li"); li.className="empty"; li.textContent=t; list.appendChild(li) };
+    if(!songs.length) return empty("No songs yet. Add the one stuck in your head right now.");
+    if(!inView.length) return empty(`Nothing in “${current}” yet. Add a song and put “${current}” in its Lists box.`);
+    if(!shown.length) return empty("Nothing matches that search.");
     for(const s of shown){
       const src = sourceOf(s.link);
       const li = document.createElement("li"); li.className="song";
@@ -195,64 +235,130 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
         const link=document.createElement("a"); link.href=s.link; link.target="_blank"; link.rel="noopener";
         link.textContent = "Play on "+(src?src.name:"link"); meta.appendChild(link);
       }
-      for(const tg of (s.tags||[])){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
+      for(const l of s.lists){ if(l===current) continue; const sp=document.createElement("button"); sp.type="button"; sp.className="tag l"; sp.textContent=l; sp.onclick=()=>{ current=l; render(); window.scrollTo({top:$("listBar").offsetTop-10,behavior:"smooth"}) }; meta.appendChild(sp) }
+      for(const tg of s.tags){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
       if(meta.childNodes.length) body.appendChild(meta);
       if(s.note){ const n=document.createElement("p"); n.className="note"; n.textContent=s.note; body.appendChild(n) }
       const acts = document.createElement("div"); acts.className="row-actions";
-      const ed=document.createElement("button"); ed.className="icon"; ed.textContent="Edit"; ed.onclick=()=>startEdit(s.id);
-      const del=document.createElement("button"); del.className="icon"; del.textContent="Delete"; del.onclick=()=>remove(s.id);
+      if(s.link){
+        const get=document.createElement("button"); get.type="button"; get.className="icon get"; get.textContent="BeeGrab";
+        get.title="Download with BeeGrab"; get.onclick=()=>openBeeGrab([s.link], current); acts.appendChild(get);
+      }
+      const ed=document.createElement("button"); ed.type="button"; ed.className="icon"; ed.textContent="Edit"; ed.onclick=()=>startEdit(s.id);
+      const del=document.createElement("button"); del.type="button"; del.className="icon"; del.textContent="Delete"; del.onclick=()=>remove(s.id);
       acts.append(ed,del);
       li.append(disc,body,acts); list.appendChild(li);
     }
   }
 
-  // ---------- actions ----------
+  // ---------- songs ----------
   function readForm(){
     return {
       title:$("title").value.trim(),
       artist:$("artist").value.trim(),
       link:$("link").value.trim(),
-      tags:$("tags").value.split(",").map(x=>x.trim()).filter(Boolean),
+      lists:splitNames($("lists").value),
+      tags:splitNames($("tags").value),
       note:$("note").value.trim()
     };
   }
   function clearForm(){
     $("form").reset(); editingId=null;
+    if(current!==null) $("lists").value = current;   // a new song lands in the list being viewed
     $("save").textContent="Save song"; $("cancel").classList.add("hidden");
   }
-  $("form").addEventListener("submit", async e=>{
+  $("form").addEventListener("submit", e=>{
     e.preventDefault();
     const f = readForm(); if(!f.title) return;
-    if(editingId){
-      songs = songs.map(s => s.id===editingId ? {...s,...f} : s);
-    } else {
-      songs.unshift({id:uid(), added:new Date().toISOString(), ...f});
-    }
-    clearForm(); render(); await persist(); $("title").focus();
+    for(const l of f.lists) if(!lists.includes(l)) lists.push(l);
+    if(editingId) songs = songs.map(s => s.id===editingId ? {...s,...f} : s);
+    else songs.unshift({id:uid(), added:new Date().toISOString(), ...f});
+    clearForm(); render(); persist(); setStatus("Saved on this device."); $("title").focus();
   });
   $("cancel").onclick = clearForm;
   function startEdit(id){
     const s = songs.find(x=>x.id===id); if(!s) return;
     editingId=id;
-    $("title").value=s.title; $("artist").value=s.artist||""; $("link").value=s.link||"";
-    $("tags").value=(s.tags||[]).join(", "); $("note").value=s.note||"";
+    $("title").value=s.title; $("artist").value=s.artist; $("link").value=s.link;
+    $("lists").value=s.lists.join(", "); $("tags").value=s.tags.join(", "); $("note").value=s.note;
     $("save").textContent="Update song"; $("cancel").classList.remove("hidden");
     window.scrollTo({top:0,behavior:"smooth"}); $("title").focus();
   }
-  async function remove(id){
+  function remove(id){
     const s = songs.find(x=>x.id===id);
     if(!s || !confirm(`Delete “${s.title}”?`)) return;
-    songs = songs.filter(x=>x.id!==id); render(); await persist();
+    songs = songs.filter(x=>x.id!==id); render(); persist();
   }
   $("q").addEventListener("input", render);
 
-  // export / import
-  $("exportBtn").onclick = async ()=>{
-    const data = JSON.stringify(songs,null,2);
-    try{
-      const dl = (window.claude && claude.use) ? await claude.use("downloads") : null;
-      if(dl){ await dl.save({filename:"songs-i-love.json", data}); return }
-    }catch(e){ if(e && e.code) return }
+  // ---------- lists ----------
+  function newList(){
+    const name = (prompt("Name the list (a set, a mood, a gig):")||"").trim();
+    if(!name) return;
+    if(!lists.includes(name)) lists.push(name);
+    current = name; clearForm(); render(); persist(); $("title").focus();
+  }
+  $("renameList").onclick = ()=>{
+    const name = (prompt("New name for this list:", current)||"").trim();
+    if(!name || name===current) return;
+    if(lists.includes(name)) return alert("There is already a list called that.");
+    lists = lists.map(l=>l===current?name:l);
+    songs = songs.map(s=>({...s, lists:s.lists.map(l=>l===current?name:l)}));
+    current = name; render(); persist();
+  };
+  $("deleteList").onclick = ()=>{
+    const n = countIn(current);
+    if(!confirm(`Delete the list “${current}”?${n?` Its ${n} song${n===1?"":"s"} stay in All songs.`:""}`)) return;
+    lists = lists.filter(l=>l!==current);
+    songs = songs.map(s=>({...s, lists:s.lists.filter(l=>l!==current)}));
+    current = null; render(); persist();
+  };
+  $("getList").onclick = ()=>{
+    const q = $("q").value.trim().toLowerCase();
+    const urls = songs.filter(s=>inList(s,current) && s.link &&
+      (!q || [s.title,s.artist,s.note,s.tags.join(" ")].join(" ").toLowerCase().includes(q))).map(s=>s.link);
+    openBeeGrab(urls, current);
+  };
+
+  // ---------- BeeGrab ----------
+  // beegrab://download?u=<link>&u=<link>&list=<name>  (BeeGrab 0.2.6 or newer registers the link type)
+  function beegrabUrl(urls, listName){
+    const p = new URLSearchParams();
+    for(const u of urls) p.append("u", u);
+    if(listName) p.set("list", listName);
+    p.set("from", "songsilove");
+    return "beegrab://download?"+p.toString();
+  }
+  let hideTimer = null;
+  function openBeeGrab(urls, listName){
+    urls = [...new Set(urls.filter(u=>/^https?:\/\//i.test(u)))];
+    if(!urls.length) return alert("None of these songs has a link to download.");
+    if(urls.length>60 && !confirm(`That's ${urls.length} links at once. BeeGrab may refuse a link that long; send it anyway?`)) return;
+    pendingLinks = urls;
+    $("beePanel").classList.add("hidden");
+    let left = false;
+    const gone = ()=>{ left = true };
+    document.addEventListener("visibilitychange", gone); window.addEventListener("blur", gone);
+    // A hidden frame hands the link to the operating system without leaving this page.
+    let f = document.getElementById("beeFrame");
+    if(!f){ f=document.createElement("iframe"); f.id="beeFrame"; f.style.display="none"; document.body.appendChild(f) }
+    f.src = beegrabUrl(urls, listName);
+    setStatus(`Sent ${urls.length} link${urls.length===1?"":"s"} to BeeGrab${listName?` as “${listName}”`:""}.`);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(()=>{
+      document.removeEventListener("visibilitychange", gone); window.removeEventListener("blur", gone);
+      if(!left && !document.hidden) $("beePanel").classList.remove("hidden");   // nothing took the link
+    }, 1800);
+  }
+  $("beeClose").onclick = ()=> $("beePanel").classList.add("hidden");
+  $("beeCopy").onclick = async ()=>{
+    try{ await navigator.clipboard.writeText(pendingLinks.join("\n")); $("beeCopy").textContent="Copied"; setTimeout(()=>$("beeCopy").textContent="Copy links",1500) }
+    catch(e){ prompt("Copy these links:", pendingLinks.join(" ")) }
+  };
+
+  // ---------- export / import ----------
+  $("exportBtn").onclick = ()=>{
+    const data = JSON.stringify({app:"songs-i-love", v:2, lists, songs},null,2);
     const url = URL.createObjectURL(new Blob([data],{type:"application/json"}));
     const a = document.createElement("a"); a.href=url; a.download="songs-i-love.json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -261,23 +367,36 @@ li.song{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:st
   $("importFile").onchange = async e=>{
     const file = e.target.files[0]; if(!file) return;
     try{
-      const arr = JSON.parse(await file.text());
-      if(!Array.isArray(arr)) throw 0;
+      const raw = JSON.parse(await file.text());
+      const arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.songs) ? raw.songs : null);
+      if(!arr) throw 0;
+      for(const l of (raw && Array.isArray(raw.lists) ? raw.lists : [])) if(l && !lists.includes(String(l))) lists.push(String(l));
       const known = new Set(songs.map(s=>s.id));
       let added = 0;
       for(const s of arr){
         if(!s || !s.title) continue;
-        const item = {id:s.id||uid(), added:s.added||new Date().toISOString(), title:String(s.title),
-          artist:String(s.artist||""), link:String(s.link||""), tags:Array.isArray(s.tags)?s.tags.map(String):[], note:String(s.note||"")};
+        const item = normSong(s);
         if(known.has(item.id)) continue;
+        for(const l of item.lists) if(!lists.includes(l)) lists.push(l);
         songs.push(item); added++;
       }
-      render(); await persist(); setStatus(`Imported ${added} song${added===1?"":"s"}.`);
+      render(); persist(); setStatus(`Imported ${added} song${added===1?"":"s"}.`);
     }catch(err){ alert("That file isn’t a song list exported from this app.") }
     e.target.value="";
   };
 
-  if(window.claude && claude.use) initDb(); else { songs = loadLocal(); render(); setStatus("Saved on this device.") }
+  // ---------- arriving with a song (from BeeGrab: ?add=1&title=…&artist=…&link=…&list=…) ----------
+  function prefillFromUrl(){
+    const p = new URLSearchParams(location.search);
+    if(!p.has("add") && !p.has("link") && !p.has("title")) return;
+    $("title").value = p.get("title")||""; $("artist").value = p.get("artist")||"";
+    $("link").value = p.get("link")||""; $("lists").value = p.get("list")||"";
+    history.replaceState(null, "", location.pathname);
+    setStatus("Check the details and press Save song.");
+    ($("title").value ? $("artist") : $("title")).focus();
+  }
+
+  load(); render(); setStatus("Saved on this device."); prefillFromUrl();
 })();
 </script>
 </body>
