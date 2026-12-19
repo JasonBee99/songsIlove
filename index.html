@@ -990,6 +990,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     const sounds = styleOf(known) || (known.genres||[])[0] || "";
     setHint(`Found on ${r.provider}: ${r.artist?r.artist+" – ":""}${r.title}${r.year?` (${r.year})`:""}${known.bpm?` · ${Math.round(known.bpm)} BPM`:""}.${sounds?` Sounds like ${sounds}${paceOf(known.bpm)?` (${paceOf(known.bpm)})`:""}.`:""}${known.bpm?"":" No BPM in the catalogues: tap it, or read it from the file."} Check it, add why you love it, and press Save.`);
     if(current!==null && !editingId){ $("save").textContent = `Add to ${current}` }
+    checkFormDup();   // the title and artist just filled in may match a saved song
     $("save").focus();
   }
   $("link").addEventListener("input", ()=>{ clearTimeout(lookTimer); lookTimer = setTimeout(lookupIntoForm, 500) });
