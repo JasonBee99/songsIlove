@@ -55,7 +55,25 @@ button:disabled{opacity:.5;cursor:default}
 .hint{font-size:.8rem;color:var(--muted);margin:4px 0 0;min-height:1.2em}
 .hint.busy::before{content:"";display:inline-block;width:10px;height:10px;border:2px solid var(--line);border-top-color:var(--cobalt);border-radius:50%;margin-right:6px;vertical-align:-1px;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.bpmwrap{display:grid;grid-template-columns:100px 90px 1fr;gap:10px}
+.bpmwrap{display:grid;grid-template-columns:150px 90px 1fr;gap:10px}
+.lnk{background:none;border:0;padding:0;color:var(--cobalt);font-weight:500;font-size:.8rem;cursor:pointer;border-radius:4px}
+.lnk:hover{text-decoration:underline}
+.sug{font-size:.8rem;color:var(--muted);margin:4px 0 0}
+.tapbig{width:100%;padding:34px 20px;font-size:1.6rem;background:var(--cobalt);color:#fff;border-radius:18px;touch-action:manipulation;user-select:none}
+.tapnum{font-size:2.4rem;font-weight:700;text-align:center;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow .t{font-weight:700;margin:0}
+.mrow .a{color:var(--muted);margin:0;font-size:.9rem}
+.mrow .btns{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.mrow .btns button{padding:5px 9px;font-size:.82rem}
+.mrow.on{background:var(--field);border-radius:10px;padding:8px}
+.mform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.mform .full{grid-column:1/-1}
+.mform select{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tbox{display:flex;gap:4px;align-items:center}
+.tbox input{text-align:center;font-variant-numeric:tabular-nums;min-width:0}
+.tbox button{padding:6px 8px;font-size:.8rem;white-space:nowrap}
+.now{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
 .toolbar{display:flex;gap:10px;align-items:center;margin:28px 0 12px;flex-wrap:wrap}
 .toolbar input{flex:1;min-width:180px}
 .lists{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
@@ -153,17 +171,23 @@ li.song.over-top::before{top:-2px} li.song.over-bot::after{bottom:-2px}
 .pbar.big{grid-template-columns:1fr auto}
 .pbar.big .pv{grid-column:1/-1;width:100%}
 body.playing .wrap{padding-bottom:170px}
+body.playing .sheet,body.playing .panel{bottom:150px}
+body.playing .sheet{max-height:calc(100vh - 170px)}
 body.playing.bigplayer .wrap{padding-bottom:70vh}
 .hidden{display:none}
 @media (max-width:540px){
   form{grid-template-columns:1fr}
-  .bpmwrap{grid-template-columns:80px 80px 1fr}
+  .bpmwrap{grid-template-columns:1fr 1fr}
+  .bpmwrap>div:last-child{grid-column:1/-1}
+  .mform{grid-template-columns:1fr}
   li.song{gap:8px}
   .icon{padding:4px 8px}
   .listhead h2{width:100%}
   .pbar{grid-template-columns:96px 1fr;bottom:8px}
   .pbar .pv{width:96px}
   .pbar:not(.big) .pbtns{grid-column:1/-1;justify-content:center}
+  body.playing .sheet,body.playing .panel{bottom:150px}
+  body.playing .sheet{max-height:calc(100vh - 165px)}
 }
 </style>
 </head>
@@ -179,13 +203,13 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     <div><label for="lists">Mixes / playlists</label><input id="lists" list="listNames" placeholder="Wedding mix, DJ set"><datalist id="listNames"></datalist></div>
     <div><label for="tags">Tags</label><input id="tags" placeholder="road trip, 90s"></div>
     <div class="full bpmwrap">
-      <div><label for="bpm">BPM</label><input id="bpm" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="—"></div>
+      <div><label for="bpm">BPM</label><input id="bpm" type="number" inputmode="decimal" min="30" max="300" step="0.1" placeholder="—"><p class="sug"><button type="button" class="lnk" id="bpmTap" title="Tap along to the song and the tempo is worked out">Tap it</button> · <button type="button" class="lnk" id="bpmFile" title="Pick the song's audio file on this computer; the tempo is read right here in the browser and the file goes nowhere">From a file</button><input id="bpmFileIn" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac,.aiff" class="hidden"></p></div>
       <div><label for="year">Year</label><input id="year" type="number" inputmode="numeric" min="1900" max="2100" placeholder="—"></div>
       <div><label for="note">Note</label><textarea id="note" rows="1" placeholder="Why you love it"></textarea></div>
     </div>
     <div class="full actions">
       <button type="button" class="ghost" id="manyBtn" title="Paste several links and add them all to the mix in one go">Add several links</button>
-      <button type="button" class="ghost" id="relook" title="Ask the link's site again and fill in what is still blank (artist, BPM, year)">Look up link again</button>
+      <button type="button" class="ghost" id="relook" title="Ask the link's site and the catalogues again and fill in what is still blank (artist, BPM, year, tags, a note)">Look up link again</button>
       <span style="flex:1"></span>
       <button type="button" class="ghost hidden" id="cancel">Cancel</button>
       <button type="submit" class="primary" id="save">Save song</button>
@@ -195,6 +219,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   <div class="toolbar">
     <input id="q" type="search" placeholder="Search songs, artists, tags" aria-label="Search">
     <button class="primary" id="playAll" type="button" title="Play the songs shown, one after another">▶ Play</button>
+    <button class="ghost" id="fillAll" type="button" title="Look up every song shown that is missing its artist, BPM, year, tags or note">Fill in blanks</button>
     <button class="ghost" id="exportBtn" type="button">Export</button>
     <button class="ghost" id="importBtn" type="button">Import</button>
     <input id="importFile" type="file" accept="application/json,.json" class="hidden">
@@ -211,7 +236,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   <p class="count" id="count"></p>
   <ul id="list"></ul>
   <p class="status" id="status">Loading your songs…</p>
-  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a mix and it downloads straight into it, filed by mix. Drag ⋮⋮ or use the arrows to reorder. Song details and BPM come from the link's site, Deezer and Apple Music; link details and YouTube searches run on the BeeGrab server, which sees only the link or the words you search for.</p>
+  <p class="foot">Have <a href="https://beegrab.jasonbeehost.com" target="_blank" rel="noopener">BeeGrab</a>? Press <b>BeeGrab</b> on a song or a mix and it downloads straight into it, filed by mix. Drag ⋮⋮ or use the arrows to reorder. Song details, BPM, genre and tags come from the link's site, Deezer and Apple Music; link details and YouTube searches run on the BeeGrab server, which sees only the link or the words you search for. No BPM in the catalogues? Tap it along to the song, or read it from the song's file on this computer (the file never leaves it). While a song plays, ✂ marks the hook, the drop, a loop or a sample point for later.</p>
 </div>
 
 <div class="panel hidden" id="beePanel" role="dialog" aria-labelledby="beeTitle">
@@ -275,6 +300,40 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   </div>
 </div>
 
+<div class="sheet hidden" id="tapSheet" role="dialog" aria-labelledby="tapTitle">
+  <h3 id="tapTitle">Tap the tempo</h3>
+  <p class="hint" id="tapHint">Tap the button (or the space bar) on every beat, 8 or more times.</p>
+  <div class="body">
+    <button type="button" class="tapbig" id="tapBtn">TAP</button>
+    <p class="tapnum" id="tapNum">—</p>
+    <p class="hint" id="tapCount" style="text-align:center"></p>
+  </div>
+  <div class="actions">
+    <button class="primary" id="tapUse" type="button" disabled>Use this BPM</button>
+    <button class="ghost" id="tapReset" type="button">Start again</button>
+    <button class="ghost" id="tapClose" type="button">Close</button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="markSheet" role="dialog" aria-labelledby="markTitle">
+  <h3 id="markTitle">Mark a section</h3>
+  <p class="hint" id="markHint">Scrub the player to the part you'd use. Set the start and the end, say what it is and what you'd do with it.</p>
+  <div class="body">
+    <p class="hint">Playing at <span class="now" id="markNow">0:00.0</span> · keys: <b>I</b> start here, <b>O</b> end here, space pause</p>
+    <div class="mform">
+      <div><label for="markA">Start</label><div class="tbox"><button type="button" class="ghost" id="markSetA" title="Start here (I)">Now</button><input id="markA" placeholder="0:00"><button type="button" class="ghost" id="markGoA" title="Play from the start">▶</button></div></div>
+      <div><label for="markB">End</label><div class="tbox"><button type="button" class="ghost" id="markSetB" title="End here (O)">Now</button><input id="markB" placeholder="0:00"><button type="button" class="ghost" id="markGoB" title="Hear the last seconds before the end">▶</button></div></div>
+      <div><label for="markKind">What it is</label><select id="markKind"></select></div>
+      <div><label for="markNote">What for</label><input id="markNote" placeholder="loop it under the intro, sample the vocal…"></div>
+      <div class="full actions" style="justify-content:flex-start"><button type="button" class="primary" id="markSave">Save mark</button><button type="button" class="ghost" id="markLoop" title="Play start to end again and again">Loop it</button></div>
+    </div>
+    <div id="markList"></div>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="markClose" type="button">Close</button>
+  </div>
+</div>
+
 <div class="pbar hidden" id="play" role="region" aria-label="Player">
   <div class="pv" id="playHost"></div>
   <div><p class="t" id="playTitle" title="Show this song in the list"></p><p class="a" id="playArtist"></p></div>
@@ -282,6 +341,8 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     <button class="ghost" type="button" id="playPrev" title="Previous">◀</button>
     <button class="ghost" type="button" id="playPause" title="Pause / play (space)">❚❚</button>
     <button class="ghost" type="button" id="playNext" title="Next">▶</button>
+    <button class="ghost" type="button" id="playMark" title="Mark a section of this song: a hook, a drop, a loop, a sample">✂</button>
+    <button class="ghost" type="button" id="playTap" title="Tap the tempo of this song">♩</button>
     <button class="ghost" type="button" id="playBig" title="Bigger / smaller video">⤢</button>
     <button class="ghost" type="button" id="playClose" title="Stop">✕</button>
   </div>
@@ -356,12 +417,16 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   }
   const guessKind = t => /dance|choreo/i.test(t) ? "dance" : /\blive\b|concert|session|tiny desk/i.test(t) ? "live" : /visuali[sz]er|visuals|vj|loop|background|ambient/i.test(t) ? "visuals" : /lyric/i.test(t) ? "lyrics" : "video";
   const normVideo = v => ({url:String(v.url||""), id:v.id||ytId(v.url), kind:KINDS[v.kind]?v.kind:"video", title:String(v.title||"")});
+  // Sections of a song worth coming back to: where they start and end (seconds), what they are, what for.
+  const MARK_KINDS = {hook:"Hook", drop:"Drop", loop:"Loop", sample:"Sample", ref:"Reference", intro:"Intro", break:"Breakdown", outro:"Outro", other:"Other"};
+  const normMark = m => { const t0 = Math.max(0, +m.t0||0); return {t0, t1:Math.max(t0, +m.t1||0), kind:MARK_KINDS[m.kind]?m.kind:"other", note:String(m.note||"")} };
   const normSong = s => ({
     id:s.id||uid(), added:s.added||new Date().toISOString(), title:String(s.title||""),
     artist:String(s.artist||""), link:String(s.link||""), bpm:numOrNull(s.bpm),
     tags:Array.isArray(s.tags)?s.tags.map(String):[], lists:Array.isArray(s.lists)?s.lists.map(String):[],
     videos:Array.isArray(s.videos)?s.videos.filter(v=>v&&v.url).map(normVideo):[],
-    note:String(s.note||""), year:yearOrNull(s.year), yt:String(s.yt||"")   // yt: the YouTube video the player found for a non-YouTube link
+    note:String(s.note||""), year:yearOrNull(s.year), yt:String(s.yt||""),   // yt: the YouTube video the player found for a non-YouTube link
+    marks:Array.isArray(s.marks)?s.marks.filter(m=>m&&isFinite(+m.t0)).map(normMark).sort((a,b)=>a.t0-b.t0):[]
   });
   const isUrl = v => /^https?:\/\/\S+$/i.test(String(v||"").trim());
   const fmtDur = sec => { sec=Math.round(sec||0); if(!sec) return ""; return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") };
@@ -429,7 +494,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     $("listHead").classList.toggle("hidden", current===null);
     if(current!==null) $("listTitle").textContent = current;
   }
-  const matches = (s,q) => !q || [s.title,s.artist,s.note,s.tags.join(" "),s.lists.join(" ")].join(" ").toLowerCase().includes(q);
+  const matches = (s,q) => !q || [s.title,s.artist,s.note,s.tags.join(" "),s.lists.join(" "),s.marks.map(m=>MARK_KINDS[m.kind]+" "+m.note).join(" ")].join(" ").toLowerCase().includes(q);
 
   function render(){
     if(current!==null && !lists.includes(current)) current = null;
@@ -469,7 +534,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       const t = document.createElement("p"); t.className="title"; t.textContent=s.title;
       const a = document.createElement("p"); a.className="artist";
       if(s.artist) a.textContent = s.artist;
-      else if(isUrl(s.link)){ const b=document.createElement("button"); b.type="button"; b.className="tag l"; b.textContent="Unknown artist · look it up"; b.title="Ask the link's site and the BeeGrab server for the artist, BPM and year"; b.onclick=()=>fillFrom(s, b); a.appendChild(b) }
+      else if(isUrl(s.link)){ const b=document.createElement("button"); b.type="button"; b.className="tag l"; b.textContent="Unknown artist · look it up"; b.title="Ask the link's site and the catalogues for the artist, BPM, year, tags and a note"; b.onclick=()=>fillFrom(s, b); a.appendChild(b) }
       else a.textContent = "Unknown artist";
       body.append(t,a);
       const meta = document.createElement("div"); meta.className="meta";
@@ -488,6 +553,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       for(const l of s.lists){ if(l===current) continue; const sp=document.createElement("button"); sp.type="button"; sp.className="tag l"; sp.textContent=l; sp.onclick=()=>{ current=l; render(); clearFormLists(); window.scrollTo({top:$("listBar").offsetTop-10,behavior:"smooth"}) }; meta.appendChild(sp) }
       for(const tg of s.tags){ const sp=document.createElement("span"); sp.className="tag"; sp.textContent=tg; meta.appendChild(sp) }
       if(s.videos.length){ const v=document.createElement("button"); v.type="button"; v.className="tag l"; v.textContent=s.videos.length+(s.videos.length===1?" video":" videos"); v.onclick=()=>openVideos(s); meta.appendChild(v) }
+      if(s.marks.length){ const m=document.createElement("button"); m.type="button"; m.className="tag l"; m.textContent=s.marks.length===1 ? "✂ "+MARK_KINDS[s.marks[0].kind].toLowerCase()+" "+fmtT(s.marks[0].t0) : "✂ "+s.marks.length+" sections"; m.title=s.marks.map(x=>`${MARK_KINDS[x.kind]} ${fmtT(x.t0)}–${fmtT(x.t1)}${x.note?": "+x.note:""}`).join("\n"); m.onclick=()=>openMarks(s); meta.appendChild(m) }
       if(meta.childNodes.length) body.appendChild(meta);
       if(s.note){ const n=document.createElement("p"); n.className="note"; n.textContent=s.note; body.appendChild(n) }
       const acts = document.createElement("div"); acts.className="row-actions";
@@ -516,7 +582,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       bpm:numOrNull($("bpm").value), year:yearOrNull($("year").value),
       lists:splitNames($("lists").value),
       tags:splitNames($("tags").value),
-      note:$("note").value.trim()
+      note:$("note").value.trim().replace(/\s*·\s*$/,"")   // the suggested "Style · BPM · year · " loses its trailing dot when nothing was added
     };
   }
   function clearFormLists(){ if(!editingId) $("lists").value = current===null ? "" : current }
@@ -648,6 +714,8 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     else if(!r.artist && info.uploader){ r.artist = cleanChannel(info.uploader); r.guessedArtist = true }
     if(info.year) r.year = info.year;
     if(info.album) r.album = info.album;
+    if(info.tags && info.tags.length) r.tags = info.tags;
+    if(info.genre) r.genre = info.genre;
     return r;
   }
   async function resolveLink(url){
@@ -669,7 +737,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       const m = String(d && d.title||"").match(/^(.*)\s+by\s+(.+)$/);
       const s = splitTitle(d ? (m ? m[1] : d.title) : info.title);
       const r = {title:s.title, artist:s.artist||(m?m[2]:d && d.author_name)||"", provider:"SoundCloud"};
-      if(info){ if(info.year) r.year = info.year; if(!r.artist && info.artist) r.artist = info.artist }
+      if(info){ if(info.year) r.year = info.year; if(!r.artist && info.artist) r.artist = info.artist; if(info.genre) r.genre = info.genre; if(info.tags && info.tags.length) r.tags = info.tags }
       return r;
     }
     if(/(^|\.)apple\.com$/.test(h)){
@@ -682,7 +750,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     if(/(^|\.)deezer\.com$/.test(h)){
       const m = u.pathname.match(/\/(track|album)\/(\d+)/); if(!m) return null;
       const d = await deezer(m[1]+"/"+m[2]); if(!d || d.error) return null;
-      return {title:d.title, artist:d.artist&&d.artist.name||"", provider:"Deezer", bpm:numOrNull(d.bpm), deezerDone:true};
+      return {title:d.title, artist:d.artist&&d.artist.name||"", provider:"Deezer", bpm:numOrNull(d.bpm), deezerDone:true, albumId: m[1]==="album" ? d.id : (d.album&&d.album.id)};
     }
     if(/(^|\.)tidal\.com$/.test(h)){
       const d = await getJson("https://oembed.tidal.com/?url="+enc(url));
@@ -701,20 +769,70 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     const s = splitTitle(d.title); return {title:s.title, artist:s.artist||d.author_name||"", provider:d.provider_name||h};
   }
 
-  // Tempo (and a missing artist) from Deezer's catalogue.
+  // Tempo, a missing artist and the genre from Deezer's catalogue; the genre from Apple Music's too.
   async function enrich(r){
-    if(!r || !r.title || r.deezerDone) return r;
-    try{
-      const q = r.artist && !r.guessedArtist ? `artist:"${r.artist}" track:"${r.title}"` : (r.artist ? `${r.artist} ${r.title}` : r.title);
-      let d = await deezer("search?q="+enc(q)+"&limit=3");
-      if((!d || !d.data || !d.data.length) && r.artist) d = await deezer("search?q="+enc(`${r.artist} ${r.title}`)+"&limit=3");
-      const hit = d && d.data && d.data[0]; if(!hit) return r;
-      if(!r.artist || r.needArtist) r.artist = hit.artist.name;
-      const t = await deezer("track/"+hit.id);
-      if(t && !t.error && t.bpm) r.bpm = numOrNull(t.bpm);
-      r.deezerId = hit.id;
-    }catch(e){}
+    if(!r || !r.title) return r;
+    r.genres = r.genres || [];
+    const addGenre = g => { g = String(g||"").trim(); if(g && !/^(films?\/games|kids|unknown)$/i.test(g) && !r.genres.some(x=>x.toLowerCase()===g.toLowerCase())) r.genres.push(g) };
+    const dz = (async()=>{
+      try{
+        let albumId = r.albumId;
+        if(!r.deezerDone){
+          const q = r.artist && !r.guessedArtist ? `artist:"${r.artist}" track:"${r.title}"` : (r.artist ? `${r.artist} ${r.title}` : r.title);
+          let d = await deezer("search?q="+enc(q)+"&limit=3");
+          if((!d || !d.data || !d.data.length) && r.artist) d = await deezer("search?q="+enc(`${r.artist} ${r.title}`)+"&limit=3");
+          const hit = d && d.data && d.data[0]; if(!hit) return;
+          if(!r.artist || r.needArtist) r.artist = hit.artist.name;
+          const t = await deezer("track/"+hit.id);
+          if(t && !t.error){ if(t.bpm) r.bpm = numOrNull(t.bpm); albumId = t.album && t.album.id }
+          r.deezerId = hit.id;
+        }
+        if(albumId){ const al = await deezer("album/"+albumId); if(al && al.genres && al.genres.data) al.genres.data.forEach(g=>addGenre(g.name)) }
+      }catch(e){}
+    })();
+    const it = (async()=>{
+      if(!r.artist) return;
+      try{
+        const d = await getJson("https://itunes.apple.com/search?media=music&entity=song&limit=3&term="+enc(`${r.artist} ${r.title}`));
+        const hit = (d.results||[]).find(t => norm(t.artistName).includes(norm(r.artist).split(" ")[0]||"#") || norm(r.artist).includes(norm(t.artistName)));
+        if(hit && hit.primaryGenreName) addGenre(hit.primaryGenreName);
+      }catch(e){}
+    })();
+    await Promise.all([dz, it]);
     return r;
+  }
+  // What the catalogues and the uploader's tags say the song is, for tags and a first note. Specific styles first.
+  const STYLES = ["deep house","tech house","progressive house","future house","bass house","afro house","melodic house","tropical house","acid house","chicago house","french house","melodic techno","minimal techno","acid techno","hard techno","industrial techno","detroit techno","techno","progressive trance","uplifting trance","vocal trance","psytrance","goa trance","trance","hardstyle","hardcore","gabber","liquid dnb","drum and bass","drum & bass","dnb","jungle","dubstep","future bass","uk garage","2-step","garage","breakbeat","big beat","electro swing","electro","italo disco","nu disco","nu-disco","disco","boogie","funk","soul","neo soul","r&b","rnb","hip hop","hip-hop","boom bap","rap","trap","drill","grime","afrobeats","afrobeat","amapiano","reggaeton","dembow","dancehall","reggae","dub","ska","cumbia","salsa","bachata","bossa nova","latin","k-pop","j-pop","synthpop","synthwave","retrowave","vaporwave","dream pop","indie pop","indie rock","indie","shoegaze","post-punk","punk","grunge","alternative","metal","hard rock","classic rock","rock","folk","americana","country","bluegrass","blues","jazz","swing","classical","orchestral","soundtrack","ambient","downtempo","chillout","chillwave","lo-fi","lofi","trip hop","idm","glitch","edm","dance","electronic","electronica","house","pop"];
+  const MOODS = ["chill","chilled","summer","party","workout","gym","running","late night","night drive","sunset","sunrise","beach","pool","club","festival","wedding","road trip","driving","rainy day","sad","happy","love","romantic","melancholic","euphoric","dreamy","dark","uplifting","groovy","hype","peak time","afterhours","warm up","closing","throwback","christmas"];
+  const hasWord = (text, w) => new RegExp("(^|[^a-z0-9])"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/[\s-]+/g,"[\\s-]*")+"([^a-z0-9]|$)","i").test(text);
+  function styleOf(r){
+    const text = [r.title, r.album, r.genre, ...(r.genres||[]), ...(r.tags||[])].filter(Boolean).join(" | ").toLowerCase();
+    for(const st of STYLES) if(hasWord(text, st)) return st;
+    return "";
+  }
+  function paceOf(bpm){
+    const b = Math.round(bpm||0); if(!b) return "";
+    return b<85?"slow":b<100?"downtempo, hip-hop pace":b<115?"mid-tempo groove":b<122?"deep house pace":b<128?"house pace":b<135?"peak-time house / techno pace":b<145?"trance / hard techno pace":b<165?"hardstyle pace":b<182?"drum & bass pace":"very fast";
+  }
+  const decadeOf = y => !y ? "" : (y>=2000 ? Math.floor(y/10)*10+"s" : String(Math.floor(y/10)*10).slice(2)+"s");
+  function suggestTags(r){
+    const out = []; const push = v => { v = String(v||"").toLowerCase().replace(/\s+/g," ").trim(); const k = v.replace(/-/g," "); if(v && !out.some(x=>x.replace(/-/g," ")===k)) out.push(v) };
+    const st = styleOf(r); if(st) push(st);
+    for(const g of (r.genres||[])) g.split("/").forEach(push);
+    if(r.genre) push(r.genre.split(/[,/]/)[0]);
+    const text = (r.tags||[]).join(" | ").toLowerCase();
+    for(const m of MOODS) if(hasWord(text, m)) push(m);
+    const d = decadeOf(r.year); if(d) push(d);
+    return out.slice(0,6);
+  }
+  // A first line for the note, from what is known: style, tempo and its pace, year. Jason's own words go after it.
+  function suggestWhy(r){
+    const st = styleOf(r) || (r.genres||[])[0] || (r.genre||"").split(/[,/]/)[0] || "";
+    const parts = [];
+    if(st) parts.push(st.charAt(0).toUpperCase()+st.slice(1));
+    if(r.bpm){ const p = paceOf(r.bpm); parts.push(Math.round(r.bpm)+" BPM"+(p?", "+p:"")) }
+    if(r.year) parts.push(String(r.year));
+    return parts.join(" · ");
   }
   async function lookup(url){
     let r = null;
@@ -736,7 +854,12 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     if(!$("artist").value.trim() && r.artist) $("artist").value = r.artist;
     if(!$("bpm").value && r.bpm) $("bpm").value = r.bpm;
     if(!$("year").value && r.year) $("year").value = r.year;
-    setHint(`Found on ${r.provider}: ${r.artist?r.artist+" – ":""}${r.title}${r.year?` (${r.year})`:""}${r.bpm?` · ${Math.round(r.bpm)} BPM`:""}. Check it and press Save.`);
+    const known = {...r, bpm:numOrNull($("bpm").value)||r.bpm, year:yearOrNull($("year").value)||r.year};
+    const tg = suggestTags(known), why = suggestWhy(known);
+    if(!$("tags").value.trim() && tg.length) $("tags").value = tg.join(", ");
+    if(!$("note").value.trim() && why) $("note").value = why+" · ";
+    const sounds = styleOf(known) || (known.genres||[])[0] || "";
+    setHint(`Found on ${r.provider}: ${r.artist?r.artist+" – ":""}${r.title}${r.year?` (${r.year})`:""}${known.bpm?` · ${Math.round(known.bpm)} BPM`:""}.${sounds?` Sounds like ${sounds}${paceOf(known.bpm)?` (${paceOf(known.bpm)})`:""}.`:""}${known.bpm?"":" No BPM in the catalogues: tap it, or read it from the file."} Check it, add why you love it, and press Save.`);
     if(current!==null && !editingId){ $("save").textContent = `Add to ${current}` }
     $("save").focus();
   }
@@ -753,9 +876,109 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     if(r && r.artist && !real.artist){ real.artist = r.artist; got.push("artist") }
     if(r && r.bpm && !real.bpm){ real.bpm = r.bpm; got.push("BPM") }
     if(r && r.year && !real.year){ real.year = r.year; got.push("year") }
+    if(r){
+      const known = {...r, bpm:real.bpm, year:real.year};
+      const tg = suggestTags(known); if(tg.length && !real.tags.length){ real.tags = tg; got.push("tags") }
+      const why = suggestWhy(known); if(why && !real.note){ real.note = why; got.push("a note") }
+    }
     persist(); render();
-    setStatus(got.length ? `Filled in the ${got.join(", ")} of “${real.title}”.` : `Couldn't find more about “${real.title}”. Press Edit and type the artist in.`);
+    setStatus(got.length ? `Filled in the ${got.join(", ")} of “${real.title}”.` : `Couldn't find more about “${real.title}”. Press Edit and type it in.`);
   }
+  $("fillAll").onclick = async ()=>{
+    const need = lastShown.filter(s=>isUrl(s.link) && (!s.artist || !s.bpm || !s.year || !s.tags.length || !s.note));
+    if(!need.length) return setStatus("Nothing blank in the songs shown.");
+    $("fillAll").disabled = true;
+    for(const [i,s] of need.entries()){ setStatus(`Looking up ${i+1} of ${need.length}: ${s.title}…`); await fillFrom(s) }
+    $("fillAll").disabled = false; setStatus(`Looked up ${need.length} song${need.length===1?"":"s"}. Blanks the catalogues know are filled in; the rest stay as they were.`);
+  };
+
+  // ---------- BPM: tap it, or read it from a file on this computer ----------
+  let taps = [], tapTarget = null;   // tapTarget: a song id, or null for the form's BPM field
+  function openTap(songId){
+    tapTarget = songId || null; taps = []; updateTap();
+    const s = songId && songById(songId);
+    $("tapTitle").textContent = s ? `Tap the tempo of “${s.title}”` : "Tap the tempo";
+    $("tapSheet").classList.remove("hidden"); $("tapBtn").focus();
+  }
+  function tapNow(){
+    const t = performance.now();
+    if(taps.length && t-taps[taps.length-1]>2500) taps = [];
+    taps.push(t); if(taps.length>24) taps.shift();
+    updateTap(); try{ $("tapBtn").animate([{transform:"scale(.95)"},{transform:"scale(1)"}],{duration:120}) }catch(e){}
+  }
+  function tapBpm(){
+    if(taps.length<4) return null;
+    const iv = []; for(let i=1;i<taps.length;i++) iv.push(taps[i]-taps[i-1]);
+    const sorted = iv.slice().sort((a,b)=>a-b), med = sorted[Math.floor(sorted.length/2)];
+    const good = iv.filter(x=>Math.abs(x-med)<med*0.3);
+    return Math.round(600000/(good.reduce((a,b)=>a+b,0)/good.length))/10;
+  }
+  function updateTap(){
+    const b = tapBpm();
+    $("tapNum").textContent = b ? b.toFixed(1) : "—";
+    $("tapCount").textContent = taps.length ? `${taps.length} tap${taps.length===1?"":"s"}${taps.length<8?" · keep going":""}` : "";
+    $("tapUse").disabled = !b; $("tapUse").textContent = b ? `Use ${Math.round(b)} BPM` : "Use this BPM";
+  }
+  $("tapBtn").onpointerdown = e=>{ e.preventDefault(); tapNow() };
+  $("tapReset").onclick = ()=>{ taps = []; updateTap() };
+  $("tapUse").onclick = ()=>{
+    const b = tapBpm(); if(!b) return;
+    if(tapTarget){ const s = songById(tapTarget); if(s){ s.bpm = b; persist(); render(); setStatus(`“${s.title}” is ${Math.round(b)} BPM (tapped).`) } }
+    else { $("bpm").value = b; setHint(`${Math.round(b)} BPM, tapped. Press Save.`) }
+    $("tapSheet").classList.add("hidden");
+  };
+  $("tapClose").onclick = ()=> $("tapSheet").classList.add("hidden");
+  $("bpmTap").onclick = ()=> openTap(null);
+  $("playTap").onclick = ()=>{ if(pq.length) openTap(pq[pIdx]) };
+  // Tempo of an audio file, worked out in the browser: the onset strength of the sound (its energy jumps,
+  // with the bass weighted up) is autocorrelated over 50–220 BPM and the strongest regular pulse wins,
+  // folded into 70–180. Dance music comes out right most of the time; half/double errors happen.
+  async function detectBpm(buf){
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) throw new Error("no audio");
+    const ac = new AC(); let audio;
+    try{ audio = await new Promise((res, rej)=>{ const p = ac.decodeAudioData(buf, res, rej); if(p && p.then) p.then(res, rej) }) } finally{ try{ ac.close() }catch(e){} }
+    const sr = audio.sampleRate, total = audio.length;
+    const want = Math.min(total, Math.round(100*sr)), start = Math.max(0, Math.floor((total-want)/2));
+    const mono = new Float32Array(want), ch = audio.numberOfChannels;
+    for(let c=0;c<ch;c++){ const d = audio.getChannelData(c); for(let i=0;i<want;i++) mono[i] += d[start+i]/ch }
+    const hop = Math.round(sr/200), fps = sr/hop, frames = Math.floor(want/hop);
+    const env = new Float32Array(frames), low = new Float32Array(frames);
+    const a = Math.exp(-2*Math.PI*160/sr); let lp = 0;
+    for(let f=0;f<frames;f++){ let e=0, el=0; const o=f*hop; for(let i=0;i<hop;i++){ const x = mono[o+i]; lp = a*lp + (1-a)*x; e += x*x; el += lp*lp } env[f] = Math.log(1e-8+e); low[f] = Math.log(1e-8+el) }
+    const ons = new Float32Array(frames); let mean = 0;
+    for(let f=1;f<frames;f++){ ons[f] = Math.max(0, env[f]-env[f-1]) + 1.5*Math.max(0, low[f]-low[f-1]); mean += ons[f] }
+    mean /= frames; for(let f=0;f<frames;f++) ons[f] -= mean;
+    const lagMin = Math.floor(fps*60/220), lagMax = Math.ceil(fps*60/50);
+    const acf = new Float32Array(lagMax+1);
+    for(let l=lagMin;l<=lagMax;l++){ let s=0; for(let i=0;i+l<frames;i++) s += ons[i]*ons[i+l]; acf[l] = s/(frames-l) }
+    const at = l => (l>=lagMin && l<=lagMax) ? acf[Math.round(l)] : 0;
+    let best = -1, bestLag = 0, sum = 0, n = 0;
+    for(let l=lagMin;l<=lagMax;l++){
+      const bpm = 60*fps/l; const prior = Math.exp(-Math.pow(Math.log2(bpm/125)/0.9, 2));   // dance tempos a little more likely
+      const score = (at(l) + 0.5*at(2*l) + 0.3*at(3*l) + 0.3*at(l/2)) * prior;
+      sum += Math.max(0, acf[l]); n++;
+      if(score>best){ best = score; bestLag = l }
+    }
+    if(!bestLag || best<=0) throw new Error("no beat");
+    // refine the peak between frames
+    const y0 = at(bestLag-1), y1 = at(bestLag), y2 = at(bestLag+1); const den = y0-2*y1+y2;
+    const lag = bestLag + (den ? 0.5*(y0-y2)/den : 0);
+    let bpm = 60*fps/lag; while(bpm<70) bpm *= 2; while(bpm>180) bpm /= 2;
+    return {bpm: Math.round(bpm*10)/10, sure: at(bestLag) > 3*(sum/n)};
+  }
+  $("bpmFile").onclick = ()=> $("bpmFileIn").click();
+  $("bpmFileIn").onchange = async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    setHint(`Reading the tempo of ${f.name}… (it stays on this computer)`, true);
+    try{
+      const r = await detectBpm(await f.arrayBuffer());
+      $("bpm").value = r.bpm;
+      setHint(`${f.name}: about ${Math.round(r.bpm)} BPM${r.sure ? "" : " (not sure)"}. Feels twice as fast, or half? `);
+      const fix = (label, k) => { const b = document.createElement("button"); b.type="button"; b.className="lnk"; b.textContent = label; b.onclick = ()=>{ const v = numOrNull($("bpm").value); if(v){ $("bpm").value = Math.round(v*k*10)/10; setHint(`${Math.round(v*k)} BPM. Press Save.`) } }; return b };
+      $("hint").append(fix("×2", 2), " · ", fix("÷2", 0.5));
+    }catch(err){ setHint("Couldn't hear a beat in that file. Try tapping it instead.") }
+    e.target.value = "";
+  };
   $("link").addEventListener("paste", e=>{
     const text = (e.clipboardData||{}).getData ? e.clipboardData.getData("text") : "";
     const urls = (text.match(/https?:\/\/\S+/g)||[]);
@@ -1044,7 +1267,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   // YouTube links play as they are. Any other link is matched to a YouTube video through the
   // BeeGrab server's search (the match is remembered on the song). Store links too, so a Spotify
   // mix still plays here.
-  let pq = [], pIdx = -1, pPlayer = null, pSeq = 0, pTimer = null, pTriedSearch = false;
+  let pq = [], pIdx = -1, pPlayer = null, pSeq = 0, pTimer = null, pTriedSearch = false, loopMark = null;
   const ytOf = s => ytId(s.link) || s.yt || null;
   function playQueue(queue, start=0){
     if(!queue.length) return alert("Nothing to play here yet.");
@@ -1053,12 +1276,13 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     playAt(start);
   }
   function highlightPlaying(){ document.querySelectorAll("#list li.song").forEach(li=>li.classList.toggle("playing", pq.length>0 && li.dataset.id===pq[pIdx])) }
-  function setPlayInfo(s, note){ $("playTitle").textContent = s ? s.title : ""; $("playArtist").textContent = note || (s ? [s.artist, `${pIdx+1} of ${pq.length}`].filter(Boolean).join(" · ") : "") }
+  function setPlayInfo(s, note){ $("playTitle").textContent = s ? s.title : ""; $("playArtist").textContent = note || (s ? [s.artist, `${pIdx+1} of ${pq.length}`, loopMark && loopMark.song===s.id ? `looping ${fmtT(loopMark.t0)}–${fmtT(loopMark.t1)}` : ""].filter(Boolean).join(" · ") : "") }
   async function playAt(i, dir=1){
     clearTimeout(pTimer); if(!pq.length) return;
     pIdx = (i + pq.length) % pq.length; const seq = ++pSeq;
     const s = songById(pq[pIdx]);
     if(!s){ pq.splice(pIdx,1); return pq.length ? playAt(pIdx, dir) : closePlayer() }
+    if(loopMark && loopMark.song!==s.id) loopMark = null;
     highlightPlaying(); pTriedSearch = false;
     let id = ytOf(s);
     if(!id){
@@ -1101,7 +1325,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     pSeq++; clearTimeout(pTimer);
     try{ if(pPlayer && pPlayer.destroy) pPlayer.destroy() }catch(e){} pPlayer = null;
     $("playHost").textContent = ""; $("play").classList.add("hidden"); document.body.classList.remove("playing","bigplayer"); $("play").classList.remove("big");
-    pq = []; pIdx = -1; highlightPlaying();
+    pq = []; pIdx = -1; loopMark = null; highlightPlaying(); $("markSheet").classList.add("hidden");
   }
   $("playAll").onclick = ()=> playQueue(lastShown, 0);
   $("playPrev").onclick = ()=> playAt(pIdx-1, -1);
@@ -1110,6 +1334,74 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   $("playBig").onclick = ()=>{ const big = $("play").classList.toggle("big"); document.body.classList.toggle("bigplayer", big) };
   $("playClose").onclick = closePlayer;
   $("playTitle").onclick = ()=>{ const li = document.querySelector(`#list li.song[data-id="${pq[pIdx]}"]`); if(li) li.scrollIntoView({behavior:"smooth", block:"center"}) };
+
+  // ---------- sections: hooks, drops, loops, sample points ----------
+  const fmtT = s => { s = Math.max(0, +s||0); const m = Math.floor(s/60), r = s-m*60; return m+":"+(r<10?"0":"")+r.toFixed(1) };
+  const parseT = v => { v = String(v||"").trim(); if(!v) return null; let s = 0; for(const x of v.split(":")){ const n = parseFloat(x); if(!isFinite(n)) return null; s = s*60+n } return s };
+  const nowT = () => (pPlayer && pPlayer.getCurrentTime) ? pPlayer.getCurrentTime() : 0;
+  const seekTo = t => { if(pPlayer && pPlayer.seekTo){ pPlayer.seekTo(Math.max(0,t), true); if(pPlayer.playVideo) pPlayer.playVideo() } };
+  let markId = null, editMark = -1;
+  function openMarks(s){
+    if(!pq.length || pq[pIdx]!==s.id){ const i = lastShown.findIndex(x=>x.id===s.id); playQueue(i>=0 ? lastShown : [s], Math.max(0,i)) }
+    markId = s.id; editMark = -1;
+    $("play").classList.remove("big"); document.body.classList.remove("bigplayer");   // the sheet sits above the small player, so the video can still be scrubbed
+    $("markTitle").textContent = `Sections of “${s.title}”`;
+    $("markA").value = ""; $("markB").value = ""; $("markNote").value = ""; $("markKind").value = "hook"; $("markSave").textContent = "Save mark";
+    $("markHint").textContent = "Scrub the player to the part you'd use. Set the start and the end, say what it is and what you'd do with it.";
+    renderMarks(); $("markSheet").classList.remove("hidden");
+  }
+  const sameLoop = m => loopMark && loopMark.song===markId && Math.abs(loopMark.t0-m.t0)<0.05 && Math.abs(loopMark.t1-m.t1)<0.05;
+  function renderMarks(){
+    const s = songById(markId); const box = $("markList"); box.textContent = ""; if(!s) return;
+    $("markLoop").textContent = loopMark && loopMark.song===markId ? "Stop looping" : "Loop it";
+    if(!s.marks.length){ const p = document.createElement("p"); p.className="hint"; p.textContent = "Nothing marked yet. Play, scrub to the part, press Now for the start and for the end, then Save."; box.appendChild(p); return }
+    s.marks.forEach((m,i)=>{
+      const row = document.createElement("div"); row.className = "mrow"+(sameLoop(m)?" on":"");
+      const left = document.createElement("div");
+      const t = document.createElement("p"); t.className="t"; t.textContent = `${MARK_KINDS[m.kind]} · ${fmtT(m.t0)} – ${fmtT(m.t1)}`;
+      const sp = document.createElement("span"); sp.className="tag"; sp.style.marginLeft="8px"; sp.textContent = (m.t1-m.t0).toFixed(1)+" s"; t.appendChild(sp);
+      const a = document.createElement("p"); a.className="a"; a.textContent = m.note || (sameLoop(m) ? "looping" : "");
+      left.append(t,a);
+      const btns = document.createElement("div"); btns.className="btns";
+      const go = document.createElement("button"); go.type="button"; go.className="ghost"; go.textContent="▶"; go.title="Play from the start of it"; go.onclick = ()=>{ loopMark = null; seekTo(m.t0); setPlayInfo(s); renderMarks() };
+      const lp = document.createElement("button"); lp.type="button"; lp.className="ghost"+(sameLoop(m)?" on":""); lp.textContent = sameLoop(m) ? "Stop" : "Loop"; lp.title="Play it again and again";
+      lp.onclick = ()=>{ if(sameLoop(m)) loopMark = null; else { loopMark = {song:s.id, t0:m.t0, t1:m.t1}; seekTo(m.t0) } setPlayInfo(s); renderMarks() };
+      const ed = document.createElement("button"); ed.type="button"; ed.className="ghost"; ed.textContent="Edit"; ed.onclick = ()=>{ editMark = i; $("markA").value = fmtT(m.t0); $("markB").value = fmtT(m.t1); $("markKind").value = m.kind; $("markNote").value = m.note; $("markSave").textContent = "Update mark"; $("markA").focus() };
+      const del = document.createElement("button"); del.type="button"; del.className="ghost"; del.textContent="Delete"; del.onclick = ()=>{ if(sameLoop(m)) loopMark = null; s.marks.splice(i,1); if(editMark===i) editMark = -1; persist(); render(); renderMarks() };
+      btns.append(go, lp, ed, del); row.append(left, btns); box.appendChild(row);
+    });
+  }
+  $("markKind").replaceChildren(...Object.entries(MARK_KINDS).map(([k,v])=>{ const o = document.createElement("option"); o.value = k; o.textContent = v; return o }));
+  $("markSetA").onclick = ()=>{ const t = nowT(); $("markA").value = fmtT(t); const b = parseT($("markB").value); if(b==null || b<=t) $("markB").value = fmtT(t+8) };
+  $("markSetB").onclick = ()=>{ $("markB").value = fmtT(nowT()) };
+  $("markGoA").onclick = ()=>{ const t = parseT($("markA").value); if(t!=null) seekTo(t) };
+  $("markGoB").onclick = ()=>{ const t = parseT($("markB").value); if(t!=null) seekTo(Math.max(0, t-4)) };
+  $("markLoop").onclick = ()=>{
+    const s = songById(markId); if(!s) return;
+    if(loopMark && loopMark.song===markId){ loopMark = null; setPlayInfo(s); renderMarks(); return }
+    const a = parseT($("markA").value), b = parseT($("markB").value);
+    if(a==null || b==null || b<=a){ $("markHint").textContent = "Set a start and an end first (the end after the start)."; return }
+    loopMark = {song:s.id, t0:a, t1:b}; seekTo(a); setPlayInfo(s); renderMarks();
+  };
+  $("markSave").onclick = ()=>{
+    const s = songById(markId); if(!s) return;
+    const a = parseT($("markA").value), b = parseT($("markB").value);
+    if(a==null || b==null || b<=a){ $("markHint").textContent = "Set a start and an end first (the end after the start)."; return }
+    const m = normMark({t0:a, t1:b, kind:$("markKind").value, note:$("markNote").value.trim()});
+    if(editMark>=0) s.marks[editMark] = m; else s.marks.push(m);
+    s.marks.sort((x,y)=>x.t0-y.t0); editMark = -1;
+    persist(); render(); renderMarks();
+    $("markHint").textContent = `Saved: ${MARK_KINDS[m.kind]} ${fmtT(a)}–${fmtT(b)}${m.note?" — "+m.note:""}. Mark another, or close.`;
+    $("markNote").value = ""; $("markSave").textContent = "Save mark";
+  };
+  $("markClose").onclick = ()=> $("markSheet").classList.add("hidden");
+  $("playMark").onclick = ()=>{ const s = songById(pq[pIdx]); if(s) openMarks(s) };
+  setInterval(()=>{
+    if(!pPlayer || !pPlayer.getCurrentTime) return;
+    const t = nowT();
+    if(!$("markSheet").classList.contains("hidden")) $("markNow").textContent = fmtT(t);
+    if(loopMark && pq[pIdx]===loopMark.song && t>=loopMark.t1) pPlayer.seekTo(loopMark.t0, true);
+  }, 150);
 
   // ---------- BeeGrab ----------
   // beegrab://download?u=<link>&u=<link>&list=<name>  (BeeGrab 0.2.6 or newer registers the link type)
@@ -1148,7 +1440,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
 
   // ---------- export / import ----------
   $("exportBtn").onclick = ()=>{
-    const data = JSON.stringify({app:"songs-i-love", v:5, lists, order, songs},null,2);
+    const data = JSON.stringify({app:"songs-i-love", v:6, lists, order, songs},null,2);
     const url = URL.createObjectURL(new Blob([data],{type:"application/json"}));
     const a = document.createElement("a"); a.href=url; a.download="songs-i-love.json";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1190,8 +1482,11 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   }
 
   document.addEventListener("keydown", e=>{
-    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); $("findClose").click(); $("addClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
-    if(e.key===" " && pq.length && !/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName)){ e.preventDefault(); $("playPause").click() }
+    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); $("findClose").click(); $("addClose").click(); $("tapClose").click(); $("markClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
+    if(!$("tapSheet").classList.contains("hidden") && (e.key===" " || e.key==="Enter")){ e.preventDefault(); tapNow(); return }
+    const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    if(!$("markSheet").classList.contains("hidden") && !typing){ if(e.key==="i" || e.key==="I"){ e.preventDefault(); $("markSetA").click() } if(e.key==="o" || e.key==="O"){ e.preventDefault(); $("markSetB").click() } }
+    if(e.key===" " && pq.length && !typing && !/BUTTON|A/.test(e.target.tagName)){ e.preventDefault(); $("playPause").click() }
     if(!$("stage").classList.contains("hidden")){ if(e.key==="ArrowRight") stageGo(1); if(e.key==="ArrowLeft") stageGo(-1); if(e.key.toLowerCase()==="m") $("stageMute").click() }
   });
   load(); render(); clearFormLists(); setStatus("Saved on this device."); prefillFromUrl();
