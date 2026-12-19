@@ -74,6 +74,10 @@ button:disabled{opacity:.5;cursor:default}
 .tbox input{text-align:center;font-variant-numeric:tabular-nums;min-width:0}
 .tbox button{padding:6px 8px;font-size:.8rem;white-space:nowrap}
 .now{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.warn{color:#a85a00;font-weight:500}
+.dupg{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}
+.dupg .mrow{border-bottom:0}
+.count button.lnk{margin-left:8px}
 .toolbar{display:flex;gap:10px;align-items:center;margin:28px 0 12px;flex-wrap:wrap}
 .toolbar input{flex:1;min-width:180px}
 .lists{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
@@ -197,7 +201,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   <p class="sub">Paste a link and the song fills itself in. Build mixes and playlists with BPM, play them right here, find other mixes and versions, keep dance and live videos with each song, and put the visuals on a screen. Download it all with BeeGrab.</p>
 
   <form id="form" autocomplete="off">
-    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="Paste a YouTube, SoundCloud, Spotify, Apple Music, Deezer or Bandcamp link"><p class="hint" id="hint"></p></div>
+    <div class="full"><label for="link">Link</label><input id="link" type="url" placeholder="Paste a YouTube, SoundCloud, Spotify, Apple Music, Deezer or Bandcamp link"><p class="hint" id="hint"></p><p class="hint warn hidden" id="dupWarn"></p></div>
     <div><label for="title">Song</label><input id="title" required placeholder="Title"></div>
     <div><label for="artist">Artist</label><input id="artist" placeholder="Artist"></div>
     <div><label for="lists">Mixes / playlists</label><input id="lists" list="listNames" placeholder="Wedding mix, DJ set"><datalist id="listNames"></datalist></div>
@@ -300,6 +304,15 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   </div>
 </div>
 
+<div class="sheet hidden" id="dupSheet" role="dialog" aria-labelledby="dupTitle">
+  <h3 id="dupTitle">Possible duplicates</h3>
+  <p class="hint" id="dupHint">Songs with the same link, or the same artist and title. “Keep” folds the others into that one: their mixes, tags, videos and sections come along, nothing is lost but the extra row.</p>
+  <div class="body" id="dupBody"></div>
+  <div class="actions">
+    <button class="ghost" id="dupClose" type="button">Close</button>
+  </div>
+</div>
+
 <div class="sheet hidden" id="tapSheet" role="dialog" aria-labelledby="tapTitle">
   <h3 id="tapTitle">Tap the tempo</h3>
   <p class="hint" id="tapHint">Tap the button (or the space bar) on every beat, 8 or more times.</p>
@@ -352,6 +365,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   <h3 id="findTitle">Find a YouTube link</h3>
   <p class="hint" id="findHint"></p>
   <div class="addvid"><input id="findQ" type="search"><button class="ghost" id="findGo" type="button">Search</button></div>
+  <div class="addvid"><input id="findUrl" type="url" placeholder="…or paste any link (YouTube, SoundCloud, Bandcamp…)"><button class="ghost" id="findUse" type="button">Use it</button></div>
   <div class="body" id="findResults"></div>
   <div class="actions">
     <a class="ghost" id="findOpen" href="#" target="_blank" rel="noopener" style="text-decoration:none">Open on YouTube instead</a>
@@ -386,9 +400,11 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   const LS_KEY = "songs-i-love-v1";        // songs (same key as before; songs gained lists and bpm)
   const LS_LISTS = "songs-i-love-lists-v1"; // list names, so an empty list can exist
   const LS_ORDER = "songs-i-love-order-v1"; // song order inside each mix: {name: [song id, ...]}
+  const LS_NOTDUP = "songs-i-love-notdup-v1"; // pairs of song ids Jason said are not duplicates
   let songs = [];
   let lists = [];          // names, in the order they were made
   let order = {};          // mix name -> song ids in play order (songs not listed come first, newest first)
+  let notDup = [];         // "idA|idB" (sorted) pairs marked as different songs
   let current = null;      // list name being viewed, or null for all
   let editingId = null;
   let lastShown = [];      // the songs on screen, in order (what Play plays)
@@ -444,11 +460,12 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
 
   // ---------- storage ----------
   function persist(){
-    try{ localStorage.setItem(LS_KEY, JSON.stringify(songs)); localStorage.setItem(LS_LISTS, JSON.stringify(lists)); localStorage.setItem(LS_ORDER, JSON.stringify(order)) }catch(e){}
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(songs)); localStorage.setItem(LS_LISTS, JSON.stringify(lists)); localStorage.setItem(LS_ORDER, JSON.stringify(order)); localStorage.setItem(LS_NOTDUP, JSON.stringify(notDup)) }catch(e){}
   }
   function load(){
     try{ songs = (JSON.parse(localStorage.getItem(LS_KEY)||"[]")||[]).map(normSong) }catch(e){ songs=[] }
     try{ lists = JSON.parse(localStorage.getItem(LS_LISTS)||"[]")||[] }catch(e){ lists=[] }
+    try{ notDup = JSON.parse(localStorage.getItem(LS_NOTDUP)||"[]")||[] }catch(e){ notDup=[] }
     try{ order = JSON.parse(localStorage.getItem(LS_ORDER)||"{}")||{} }catch(e){ order={} }
     if(typeof order!=="object" || Array.isArray(order)) order = {};
     for(const s of songs) for(const l of s.lists) if(!lists.includes(l)) lists.push(l);
@@ -509,6 +526,8 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     $("count").textContent = inView.length
       ? (q ? `${shown.length} of ${inView.length} songs${where}` : `${inView.length} song${inView.length===1?"":"s"}${where}`)
       : "";
+    const dg = songs.length>1 ? dupGroups() : [];
+    if(dg.length){ const b = document.createElement("button"); b.type="button"; b.className="lnk"; b.textContent = `${dg.length} possible duplicate${dg.length===1?"":"s"} · review`; b.onclick = openDups; $("count").appendChild(b) }
     const empty = t => { const li=document.createElement("li"); li.className="empty"; li.textContent=t; list.appendChild(li) };
     if(!songs.length) return empty("No songs yet. Paste a link above and it fills itself in.");
     if(!inView.length) return empty(`Nothing in “${current}” yet. Paste a link above, or “Add several links”, and they land here.`);
@@ -566,8 +585,9 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       const vid=document.createElement("button"); vid.type="button"; vid.className="icon"; vid.textContent="Videos"; vid.title="Dance videos, live takes and visuals for this song"; vid.onclick=()=>openVideos(s);
       const mix=document.createElement("button"); mix.type="button"; mix.className="icon"; mix.textContent="+ Mix"; mix.title="Put this song in a mix or playlist"; mix.onclick=()=>openAddTo(s);
       const ed=document.createElement("button"); ed.type="button"; ed.className="icon"; ed.textContent="Edit"; ed.onclick=()=>startEdit(s.id);
+      const rp=document.createElement("button"); rp.type="button"; rp.className="icon"; rp.textContent="Replace"; rp.title="Point this song at another recording or link; mixes, tags, notes, videos and sections stay"; rp.onclick=()=>openReplace(s);
       const del=document.createElement("button"); del.type="button"; del.className="icon"; del.textContent="Delete"; del.onclick=()=>remove(s.id);
-      acts.append(ver,vid,mix,ed,del); body.appendChild(acts);
+      acts.append(ver,vid,mix,ed,rp,del); body.appendChild(acts);
       li.append(grip,disc,body); list.appendChild(li);
     });
   }
@@ -587,13 +607,15 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   }
   function clearFormLists(){ if(!editingId) $("lists").value = current===null ? "" : current }
   function clearForm(){
-    $("form").reset(); editingId=null; lastLooked=""; setHint("");
+    $("form").reset(); editingId=null; lastLooked=""; setHint(""); $("dupWarn").classList.add("hidden");
     clearFormLists();
     $("save").textContent="Save song"; $("cancel").classList.add("hidden");
   }
   $("form").addEventListener("submit", e=>{
     e.preventDefault();
     const f = readForm(); if(!f.title) return;
+    const d = findDup({...f, id:editingId||""}, editingId);
+    if(d && !confirm(`You already have “${d.title}”${d.artist?` by ${d.artist}`:""}${d.lists.length?` in ${d.lists.join(", ")}`:""}. Save a second copy anyway?`)) return;
     f.lists.forEach(addList);
     if(editingId) songs = songs.map(s => s.id===editingId ? {...s,...f, yt: s.link===f.link ? s.yt : ""} : s);
     else songs.unshift(normSong(f));
@@ -618,6 +640,113 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     f.lists.forEach(addList);
     const s = normSong(f);
     songs.unshift(s); return s;
+  }
+  // Add unless the same song is already there; then say so instead. Used by Versions and the YouTube results.
+  function addUnlessDup(f){
+    const d = findDup(f); if(d){ setStatus(`Already in your songs as “${d.title}”${d.artist?` by ${d.artist}`:""}${d.lists.length?` (in ${d.lists.join(", ")})`:""}.`); return null }
+    return addSong(f);
+  }
+
+  // ---------- duplicates ----------
+  // The same link (tracking bits and all ignored, YouTube by its video id), or the same artist and title.
+  function linkKey(url){
+    const id = ytId(url); if(id) return "yt:"+id;
+    try{ const u = new URL(url); return (u.hostname.replace(/^(www|m|mobile|music)\./,"")+u.pathname.replace(/\/+$/,"")).toLowerCase() }catch(e){ return String(url||"").trim().toLowerCase() }
+  }
+  const titleKey = t => clean(t).toLowerCase().replace(/\b(feat|ft)\.?\b/g,"feat").replace(/[^a-z0-9]+/g," ").trim();
+  function sameSong(a, b){
+    if(a.link && b.link && linkKey(a.link)===linkKey(b.link)) return true;
+    const ta = titleKey(a.title), tb = titleKey(b.title); if(!ta || ta!==tb) return false;
+    const aa = norm(a.artist), ab = norm(b.artist);
+    return (!aa || !ab) ? ta.split(" ").length>=2 : (aa===ab || aa.includes(ab) || ab.includes(aa));
+  }
+  const pairKey = (x,y) => [x,y].sort().join("|");
+  const findDup = (f, exceptId) => songs.find(s => s.id!==exceptId && !(f.id && notDup.includes(pairKey(f.id, s.id))) && sameSong(f, s)) || null;
+  function dupGroups(){
+    const groups = []; const seen = new Set();
+    for(let i=0;i<songs.length;i++){
+      if(seen.has(songs[i].id)) continue;
+      const g = [songs[i]];
+      for(let j=i+1;j<songs.length;j++){ const b = songs[j]; if(seen.has(b.id)) continue; if(g.some(a => !notDup.includes(pairKey(a.id,b.id)) && sameSong(a,b))){ g.push(b); seen.add(b.id) } }
+      if(g.length>1){ seen.add(songs[i].id); groups.push(g) }
+    }
+    return groups;
+  }
+  // Fold the others of a group into the kept song: mixes, tags, videos, sections, blanks, and their places in the mix order.
+  function mergeInto(keep, others){
+    for(const o of others){
+      for(const l of o.lists) if(!keep.lists.includes(l)) keep.lists.push(l);
+      for(const t of o.tags) if(!keep.tags.includes(t)) keep.tags.push(t);
+      for(const v of o.videos) if(!keep.videos.some(x => (x.id && x.id===v.id) || x.url===v.url)) keep.videos.push(v);
+      if(linkKey(o.link)===linkKey(keep.link)) for(const m of o.marks) if(!keep.marks.some(x => Math.abs(x.t0-m.t0)<0.5 && Math.abs(x.t1-m.t1)<0.5)) keep.marks.push(m);
+      keep.marks.sort((a,b)=>a.t0-b.t0);
+      if(!keep.artist) keep.artist = o.artist; if(!keep.bpm) keep.bpm = o.bpm; if(!keep.year) keep.year = o.year; if(!keep.link) keep.link = o.link;
+      if(o.note && !keep.note.includes(o.note)) keep.note = keep.note ? keep.note+" / "+o.note : o.note;
+      for(const name of Object.keys(order)){ const arr = order[name]; const i = arr.indexOf(o.id); if(i<0) continue; if(arr.includes(keep.id)) arr.splice(i,1); else arr[i] = keep.id }
+      if(pq.length){ const i = pq.indexOf(o.id); if(i>=0){ if(pq.includes(keep.id)) { pq.splice(i,1); if(pIdx>=i && pIdx>0) pIdx-- } else pq[i] = keep.id } }
+    }
+    const gone = new Set(others.map(o=>o.id)); songs = songs.filter(s=>!gone.has(s.id));
+  }
+  function openDups(){
+    const groups = dupGroups(); const body = $("dupBody"); body.textContent = "";
+    if(!groups.length){ $("dupHint").textContent = "No duplicates left."; $("dupSheet").classList.remove("hidden"); return }
+    $("dupHint").textContent = `${groups.length} ${groups.length===1?"group":"groups"} of songs with the same link, or the same artist and title. “Keep” folds the others into that one: their mixes, tags, videos and sections come along, nothing is lost but the extra row.`;
+    for(const g of groups){
+      const box = document.createElement("div"); box.className = "dupg";
+      for(const s of g){
+        const row = document.createElement("div"); row.className = "mrow";
+        const left = document.createElement("div");
+        const t = document.createElement("p"); t.className = "t"; t.textContent = s.title;
+        const a = document.createElement("p"); a.className = "a";
+        let host = ""; try{ host = new URL(s.link).hostname.replace(/^www\./,"") }catch(e){}
+        a.textContent = [s.artist||"unknown artist", host||"no link", s.bpm?Math.round(s.bpm)+" BPM":"", s.lists.length?"in "+s.lists.join(", "):"", s.marks.length?s.marks.length+(s.marks.length===1?" section":" sections"):"", s.videos.length?s.videos.length+(s.videos.length===1?" video":" videos"):"", s.note?"note":"", "added "+String(s.added).slice(0,10)].filter(Boolean).join(" · ");
+        left.append(t,a);
+        const btns = document.createElement("div"); btns.className = "btns";
+        const keep = document.createElement("button"); keep.type="button"; keep.className="primary"; keep.textContent="Keep";
+        keep.title = "Keep this one and fold the others of this group into it";
+        keep.onclick = ()=>{ mergeInto(s, g.filter(x=>x!==s)); persist(); render(); openDups(); setStatus(`Kept “${s.title}” and folded ${g.length-1} other row${g.length===2?"":"s"} into it.`) };
+        btns.appendChild(keep); row.append(left, btns); box.appendChild(row);
+      }
+      const not = document.createElement("button"); not.type="button"; not.className="lnk"; not.textContent="These are different songs"; not.style.margin="4px 0 6px";
+      not.onclick = ()=>{ for(let i=0;i<g.length;i++) for(let j=i+1;j<g.length;j++) notDup.push(pairKey(g[i].id,g[j].id)); persist(); render(); openDups() };
+      box.appendChild(not); body.appendChild(box);
+    }
+    $("dupSheet").classList.remove("hidden");
+  }
+  $("dupClose").onclick = ()=> $("dupSheet").classList.add("hidden");
+  // The form warns as you type when the song is already saved, and offers to point the saved one at the new link instead.
+  let dupTimer = null;
+  function checkFormDup(){
+    const f = readForm(); const w = $("dupWarn"); w.textContent = ""; w.classList.add("hidden");
+    if(!f.title && !isUrl(f.link)) return;
+    const d = findDup({...f, id:editingId||""}, editingId); if(!d) return;
+    w.classList.remove("hidden");
+    w.append(`Already saved: “${d.title}”${d.artist?` by ${d.artist}`:""}${d.lists.length?` in ${d.lists.join(", ")}`:""}. `);
+    const show = document.createElement("button"); show.type="button"; show.className="lnk"; show.textContent="Show it";
+    show.onclick = ()=>{ current = null; $("q").value = ""; render(); const li = document.querySelector(`#list li.song[data-id="${d.id}"]`); if(li){ li.scrollIntoView({behavior:"smooth", block:"center"}); li.animate([{background:"var(--field)"},{background:"transparent"}],{duration:1600}) } };
+    w.appendChild(show);
+    if(isUrl(f.link) && (!d.link || linkKey(d.link)!==linkKey(f.link))){
+      w.append(" · ");
+      const use = document.createElement("button"); use.type="button"; use.className="lnk"; use.textContent = d.link ? "Replace its link with this one" : "Give it this link";
+      use.onclick = ()=>{ replaceLink(d, f.link); clearForm() };
+      w.appendChild(use);
+    }
+  }
+  for(const id of ["title","artist","link"]) $(id).addEventListener("input", ()=>{ clearTimeout(dupTimer); dupTimer = setTimeout(checkFormDup, 400) });
+
+  // ---------- replace the link of a saved song (keeps mixes, tags, notes, videos and sections) ----------
+  function replaceLink(s, url, newTitle, newArtist){
+    if(!isUrl(url)) return;
+    const was = s.link; s.link = url; s.yt = "";
+    if(newTitle) s.title = newTitle; if(newArtist) s.artist = newArtist;
+    persist(); render();
+    let host = ""; try{ host = new URL(url).hostname.replace(/^www\./,"") }catch(e){}
+    setStatus(`“${s.title}” now plays from ${host}.${s.marks.length?(s.marks.length===1?" Its section kept its times: check it on the new recording.":` Its ${s.marks.length} sections kept their times: check them on the new recording.`):""}`);
+    if(pq.length && pq[pIdx]===s.id && was!==url) playAt(pIdx);
+  }
+  function openReplace(s){
+    openFind(`${s.artist} ${s.title}`.trim(), `Replace the link of “${s.title}”`, "Use this link", r=>{ replaceLink(s, r.url) });
+    $("findHint").textContent = "Pick another recording, or paste any link below. Mixes, tags, notes, videos and sections stay with the song.";
   }
 
   // ---------- lists ----------
@@ -989,18 +1118,20 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   async function addMany(urls){
     urls = [...new Set(urls.map(u=>u.trim()).filter(isUrl))];
     if(!urls.length) return;
-    const have = new Set(songs.map(s=>s.link));
+    const have = new Set(songs.map(s=>linkKey(s.link)));
     let added=0, skipped=0, n=0;
     const into = current!==null ? ` into “${current}”` : "";
     for(const url of urls){
       n++; setStatus(`Adding ${n} of ${urls.length}${into}…`); $("manyHint").textContent = `Adding ${n} of ${urls.length}…`;
-      if(have.has(url)){ skipped++; continue }
+      if(have.has(linkKey(url))){ skipped++; continue }
       const r = await lookup(url);
       let title = r && r.title; let host = ""; try{ host = new URL(url).hostname.replace(/^www\./,"") }catch(e){}
-      addSong({title: title || ("Song from "+host), artist:(r&&r.artist)||"", link:url, bpm:r&&r.bpm, year:r&&r.year, lists: current!==null?[current]:[], tags:[], note:""});
-      have.add(url); added++; render(); persist();
+      const f = {title: title || ("Song from "+host), artist:(r&&r.artist)||"", link:url, bpm:r&&r.bpm, year:r&&r.year, lists: current!==null?[current]:[], tags:r?suggestTags({...r}):[], note:r?suggestWhy({...r}):""};
+      const d = findDup(f); if(d){ skipped++; if(current!==null && !d.lists.includes(current)){ d.lists.push(current); render(); persist() } continue }   // same song under another link: just put it in this mix
+      addSong(f);
+      have.add(linkKey(url)); added++; render(); persist();
     }
-    const msg = `Added ${added} song${added===1?"":"s"}${into}.${skipped?` ${skipped} already there.`:""}`;
+    const msg = `Added ${added} song${added===1?"":"s"}${into}.${skipped?` ${skipped} already there${current!==null?" (put in this mix if they weren't)":""}.`:""}`;
     setStatus(msg); $("manyHint").textContent = msg;
   }
   $("manyBtn").onclick = ()=>{ $("manyHint").textContent = current!==null ? `They'll be added to “${current}”.` : "One link per line. Each song is looked up and added."; $("manySheet").classList.remove("hidden"); $("manyText").focus() };
@@ -1049,8 +1180,8 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
     const ytq = (w) => `${song.artist||""} ${baseTitle(song.title)} ${w}`.trim();
     const ytGo = q => searchInto($("verYt"), $("verYtHint"), q, "Add", (r,b)=>{
       const sp = splitTitle(r.title);
-      addSong({title: sp.title, artist: sp.artist || song.artist, link:r.url, bpm:null, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}” found on YouTube`});
-      render(); persist(); b.textContent="Added"; b.disabled=true; setStatus(`Added “${sp.title}”${current!==null?` to “${current}”`:""}.`);
+      const added = addUnlessDup({title: sp.title, artist: sp.artist || song.artist, link:r.url, bpm:null, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}” found on YouTube`});
+      render(); persist(); b.textContent = added ? "Added" : "Already saved"; b.disabled=true; if(added) setStatus(`Added “${sp.title}”${current!==null?` to “${current}”`:""}.`);
     });
     $("verQuick").replaceChildren(...[["Remixes","remix"],["Extended","extended mix"],["Live","live"],["Acoustic","acoustic"],["Covers","cover"],["Edits & bootlegs","edit bootleg"]].map(([label,w])=>{ const b=document.createElement("button"); b.type="button"; b.className="ghost"; b.textContent=label; b.onclick=()=>ytGo(ytq(w)); return b }));
     ytGo(ytq("remix"));
@@ -1069,14 +1200,19 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
       if(v.dur){ const d=document.createElement("span"); d.className="tag"; d.textContent=fmtDur(v.dur); meta.appendChild(d) }
       const f=document.createElement("span"); f.className="tag"; f.textContent=v.from; meta.appendChild(f);
       const y=document.createElement("button"); y.type="button"; y.className="tag l"; y.textContent="Find on YouTube"; y.title="Pick a YouTube link for this version and add it (BeeGrab can download that)";
-      y.onclick=()=>openFind(`${v.artist} ${v.title}`, `YouTube link for “${v.title}”`, "Add with this link", r=>{ addSong({title:v.title, artist:v.artist, link:r.url, bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}”`}); render(); persist(); setStatus(`Added “${v.title}” with a YouTube link${current!==null?` to “${current}”`:""}.`) });
+      y.onclick=()=>openFind(`${v.artist} ${v.title}`, `YouTube link for “${v.title}”`, "Add with this link", r=>{ if(addUnlessDup({title:v.title, artist:v.artist, link:r.url, bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}”`})){ render(); persist(); setStatus(`Added “${v.title}” with a YouTube link${current!==null?` to “${current}”`:""}.`) } });
       meta.appendChild(y);
+      if(!v.me){
+        const rp=document.createElement("button"); rp.type="button"; rp.className="tag l"; rp.textContent="Replace with this"; rp.title=`Point “${song.title}” at this version instead (its mixes, tags, notes and sections stay)`;
+        rp.onclick=()=>openFind(`${v.artist} ${v.title}`, `Replace “${song.title}” with “${v.title}”`, "Use this link", r=>{ replaceLink(song, r.url, v.title, v.artist); if(v.bpm) song.bpm = v.bpm; persist(); render(); $("verClose").click() });
+        meta.appendChild(rp);
+      }
       left.append(t,a,meta);
       const btns = document.createElement("div"); btns.className="btns";
       if(v.preview){ const p=document.createElement("button"); p.type="button"; p.className="ghost"; p.textContent="▶"; p.title="30-second preview"; p.onclick=()=>togglePreview(p, v.preview); btns.appendChild(p) }
       if(!v.me){
         const add=document.createElement("button"); add.type="button"; add.className="primary"; add.textContent="Add";
-        add.onclick=()=>{ addSong({title:v.title, artist:v.artist, link:v.link||"", bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}” found on ${v.from}`}); render(); persist(); add.textContent="Added"; add.disabled=true; setStatus(`Added “${v.title}”${current!==null?` to “${current}”`:""}.`) };
+        add.onclick=()=>{ const ok = addUnlessDup({title:v.title, artist:v.artist, link:v.link||"", bpm:v.bpm, lists: current!==null?[current]:[], tags:[], note:`Version of “${song.title}” found on ${v.from}`}); render(); persist(); add.textContent = ok ? "Added" : "Already saved"; add.disabled=true; if(ok) setStatus(`Added “${v.title}”${current!==null?` to “${current}”`:""}.`) };
         btns.appendChild(add);
       }
       row.append(left, btns); body.appendChild(row);
@@ -1119,12 +1255,14 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   let findPick = null;
   function openFind(query, title, label, onPick){
     findPick = onPick;
-    $("findTitle").textContent = title; $("findQ").value = query; $("findOpen").href = "https://www.youtube.com/results?search_query="+encodeURIComponent(query);
+    $("findTitle").textContent = title; $("findQ").value = query; $("findUrl").value = ""; $("findOpen").href = "https://www.youtube.com/results?search_query="+encodeURIComponent(query);
     $("findSheet").classList.remove("hidden");
     searchInto($("findResults"), $("findHint"), query, label, (r,b)=>{ onPick(r); b.textContent="Done"; b.disabled=true }, $("findOpen").href);
     $("findGo").onclick = ()=>{ const q=$("findQ").value.trim(); if(!q) return; $("findOpen").href = "https://www.youtube.com/results?search_query="+encodeURIComponent(q); searchInto($("findResults"), $("findHint"), q, label, (r,b)=>{ onPick(r); b.textContent="Done"; b.disabled=true }, $("findOpen").href) };
   }
   $("findQ").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("findGo").click() } });
+  $("findUse").onclick = ()=>{ const u = $("findUrl").value.trim(); if(!isUrl(u)) return $("findHint").textContent = "That isn't a link."; const pick = findPick; $("findUrl").value = ""; $("findSheet").classList.add("hidden"); if(pick) pick({url:u, id:ytId(u), title:""}) };
+  $("findUrl").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("findUse").click() } });
   $("findClose").onclick = ()=> $("findSheet").classList.add("hidden");
 
   // ---------- supporting videos (dance, live, visuals for the display) ----------
@@ -1482,7 +1620,7 @@ body.playing.bigplayer .wrap{padding-bottom:70vh}
   }
 
   document.addEventListener("keydown", e=>{
-    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); $("findClose").click(); $("addClose").click(); $("tapClose").click(); $("markClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
+    if(e.key==="Escape"){ $("verClose").click(); $("manyClose").click(); $("beeClose").click(); $("vidClose").click(); $("findClose").click(); $("addClose").click(); $("tapClose").click(); $("markClose").click(); $("dupClose").click(); if(!$("stage").classList.contains("hidden")) stopStage() }
     if(!$("tapSheet").classList.contains("hidden") && (e.key===" " || e.key==="Enter")){ e.preventDefault(); tapNow(); return }
     const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     if(!$("markSheet").classList.contains("hidden") && !typing){ if(e.key==="i" || e.key==="I"){ e.preventDefault(); $("markSetA").click() } if(e.key==="o" || e.key==="O"){ e.preventDefault(); $("markSetB").click() } }
